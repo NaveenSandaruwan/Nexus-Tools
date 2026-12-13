@@ -601,7 +601,11 @@ export function ChatPanel({
         </div>
         <button
           className="chat-close-btn"
-          onClick={togglePanel}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            togglePanel();
+          }}
           title="Close Chat"
         >
           <i className="fa fa-xmark" />
