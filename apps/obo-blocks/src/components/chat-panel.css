@@ -383,9 +383,19 @@ html.dark .chat-panel .chat-input::placeholder {
   border: 2px solid #b4dcff;
   border-radius: 1.35rem;
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.48;
   box-shadow: 0 3px 10px rgb(8 43 114 / 8%);
+}
+
+.chat-panel .chat-markdown strong,
+.chat-panel .chat-markdown h1,
+.chat-panel .chat-markdown h2,
+.chat-panel .chat-markdown h3,
+.chat-panel .chat-markdown h4,
+.chat-panel .chat-markdown h5,
+.chat-panel .chat-markdown h6 {
+  font-weight: 400;
 }
 
 .chat-panel .chat-message-bot .chat-bubble {
