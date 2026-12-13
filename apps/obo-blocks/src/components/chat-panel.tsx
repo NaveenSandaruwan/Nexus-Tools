@@ -555,7 +555,10 @@ export function ChatPanel({
           const isActiveVersion = version !== null && version.id === activeVersionId;
 
           return (
-          <div key={msg.id} className={msg.orphaned ? "chat-entry-orphaned" : undefined}>
+          <div
+            key={msg.id}
+            className={`chat-entry${msg.orphaned ? " chat-entry-orphaned" : ""}`}
+          >
             <div
               className={`chat-message ${msg.sender === "user" ? "chat-message-user" : "chat-message-bot"}`}
             >
