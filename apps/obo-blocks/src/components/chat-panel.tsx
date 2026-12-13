@@ -536,8 +536,8 @@ export function ChatPanel({
         style={{ cursor: isDragging ? "grabbing" : "grab" }}
       >
         <div className="chat-header-left">
-          <i className="fa fa-comment" style={{ marginRight: "0.5rem" }} />
-          <span>Chat</span>
+          <i className="fa fa-comment" aria-hidden="true" />
+          <span className="chat-title"><span aria-hidden="true">🌟</span> Obo Junior</span>
         </div>
         <button
           className="chat-close-btn"

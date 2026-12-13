@@ -14,6 +14,33 @@
   pointer-events: none;
 }
 
+/* A cheerful, readable identity for the junior assistant. */
+.chat-panel .chat-header {
+  color: #111827;
+  background: linear-gradient(135deg, #fef08a 0%, #fde68a 48%, #fdba74 100%);
+  border-bottom: 2px solid #f59e0b;
+}
+
+.chat-panel .chat-header-left {
+  gap: 0.45rem;
+}
+
+.chat-panel .chat-title {
+  color: #111827;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.chat-panel .chat-close-btn {
+  color: #111827;
+  font-weight: 800;
+}
+
+.chat-panel .chat-close-btn:hover {
+  background-color: rgb(120 53 15 / 14%);
+}
+
 /* Keep message alignment intact when version controls wrap an entry. */
 .chat-panel .chat-entry {
   display: flex;
