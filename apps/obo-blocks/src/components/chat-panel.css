@@ -16,9 +16,9 @@
 
 /* A cheerful, readable identity for the junior assistant. */
 .chat-panel .chat-header {
-  color: #111827;
-  background: linear-gradient(135deg, #fef08a 0%, #fde68a 48%, #fdba74 100%);
-  border-bottom: 2px solid #f59e0b;
+  color: #022f49;
+  background: linear-gradient(135deg, #54afe7 0%, #219cbc 100%);
+  border-bottom: 2px solid #125f75;
 }
 
 .chat-panel .chat-header-left {
@@ -26,19 +26,19 @@
 }
 
 .chat-panel .chat-title {
-  color: #111827;
+  color: #022f49;
   font-size: 1rem;
   font-weight: 800;
   letter-spacing: 0.01em;
 }
 
 .chat-panel .chat-close-btn {
-  color: #111827;
+  color: #022f49;
   font-weight: 800;
 }
 
 .chat-panel .chat-close-btn:hover {
-  background-color: rgb(120 53 15 / 14%);
+  background-color: rgb(2 47 73 / 14%);
 }
 
 /* Keep message alignment intact when version controls wrap an entry. */
@@ -246,15 +246,15 @@ html.dark .chat-panel .chat-input::placeholder {
 }
 
 .accept-btn {
-  background: linear-gradient(135deg, #45bd98 0%, #2ea878 100%);
+  background: #219cbc;
   color: white;
-  border: 1px solid rgba(69, 189, 152, 0.5);
+  border: 1px solid #125f75;
 }
 
 .accept-btn:hover {
-  background: linear-gradient(135deg, #52cc9f 0%, #35b686 100%);
+  background: #125f75;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(69, 189, 152, 0.3);
+  box-shadow: 0 4px 12px rgb(33 156 188 / 30%);
 }
 
 .accept-btn:active {
@@ -262,36 +262,18 @@ html.dark .chat-panel .chat-input::placeholder {
 }
 
 .reject-btn {
-  background: linear-gradient(135deg, #ef476f 0%, #d63450 100%);
+  background: #022f49;
   color: white;
-  border: 1px solid rgba(239, 71, 111, 0.5);
+  border: 1px solid #022f49;
 }
 
 .reject-btn:hover {
-  background: linear-gradient(135deg, #f45878 0%, #e01e42 100%);
+  background: #1f2022;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(239, 71, 111, 0.3);
+  box-shadow: 0 4px 12px rgb(2 47 73 / 30%);
 }
 
 .reject-btn:active {
   transform: translateY(0);
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .accept-btn {
-    background: linear-gradient(135deg, #2d8f6d 0%, #206d54 100%);
-  }
-
-  .accept-btn:hover {
-    background: linear-gradient(135deg, #3ba07a 0%, #267a60 100%);
-  }
-
-  .reject-btn {
-    background: linear-gradient(135deg, #c63451 0%, #a01a35 100%);
-  }
-
-  .reject-btn:hover {
-    background: linear-gradient(135deg, #d43d58 0%, #b82238 100%);
-  }
-}
