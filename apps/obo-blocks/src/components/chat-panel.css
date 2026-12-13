@@ -69,6 +69,23 @@
   align-self: flex-start;
 }
 
+.chat-panel .chat-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.chat-panel .chat-notice > .fa {
+  flex: 0 0 auto;
+  margin-top: 0.25rem;
+  font-size: 1rem;
+}
+
+.chat-panel .chat-notice-success > .fa { color: var(--tone-success-contrast); }
+.chat-panel .chat-notice-warning > .fa { color: var(--tone-warning-contrast); }
+.chat-panel .chat-notice-info > .fa { color: var(--tone-info-contrast); }
+
+
 .chat-panel .chat-message-user .chat-bubble {
   color: #ffffff;
   background: linear-gradient(135deg, #075985, #0e7490);
@@ -112,10 +129,10 @@
   order: 2;
   min-width: 10.8rem;
   min-height: 2.9rem;
-  border: 2px solid var(--brand-sky);
+  border: 2px solid var(--border);
   border-radius: 0.9rem;
-  background: color-mix(in oklab, var(--brand-sky) 12%, var(--card));
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--brand-sky) 55%, var(--border));
+  background: var(--card);
+  box-shadow: 0 2px 0 var(--border);
 }
 
 .chat-panel .chat-mode-icon {
@@ -154,6 +171,215 @@
 
 html.dark .chat-panel .chat-mode-picker {
   background: color-mix(in oklab, var(--primary) 18%, var(--card));
+}
+
+.chat-panel .chat-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1 1 8rem;
+  order: 2;
+  min-width: 0;
+  max-width: 9.5rem;
+  min-height: 2.8rem;
+  overflow: hidden;
+  border: 2px solid var(--brand-sky);
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--brand-sky) 12%, var(--card));
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--brand-sky) 55%, var(--border));
+}
+
+.chat-panel .chat-mode-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.35rem 0.3rem;
+  color: var(--muted-foreground);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.chat-panel .chat-mode-option + .chat-mode-option {
+  border-left: 1px solid color-mix(in oklab, var(--brand-sky) 45%, var(--border));
+}
+
+.chat-panel .chat-mode-option.is-selected {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.chat-panel .chat-mode-option:not(.is-selected):hover {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--brand-sky) 18%, transparent);
+}
+
+.chat-panel .chat-mode-option:focus-visible {
+  position: relative;
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+html.dark .chat-panel .chat-mode-switch {
+  background: color-mix(in oklab, var(--primary) 18%, var(--card));
+}
+
+.chat-panel .chat-mode-control {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 7.5rem;
+  order: 2;
+  min-width: 0;
+  max-width: 9rem;
+}
+
+.chat-panel .chat-mode-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 2.8rem;
+  padding: 0.35rem 0.6rem;
+  color: var(--foreground);
+  border: 2px solid var(--brand-sky);
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--brand-sky) 12%, var(--card));
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--brand-sky) 55%, var(--border));
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.chat-panel .chat-mode-trigger-agent {
+  border-color: color-mix(in oklab, var(--brand-gold) 65%, var(--border));
+  background: color-mix(in oklab, var(--brand-gold) 13%, var(--card));
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--brand-gold) 55%, var(--border));
+}
+
+.chat-panel .chat-mode-trigger-ask {
+  border-color: color-mix(in oklab, var(--brand-teal) 55%, var(--border));
+  background: color-mix(in oklab, var(--brand-teal) 12%, var(--card));
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--brand-teal) 50%, var(--border));
+}
+
+.chat-panel .chat-mode-trigger-agent:hover {
+  background: color-mix(in oklab, var(--brand-gold) 22%, var(--card));
+}
+
+.chat-panel .chat-mode-trigger-ask:hover {
+  background: color-mix(in oklab, var(--brand-teal) 22%, var(--card));
+}
+
+.chat-panel .chat-mode-trigger:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.chat-panel .chat-mode-trigger-mark {
+  color: var(--foreground);
+  font-size: 1rem;
+}
+
+.chat-panel .chat-mode-trigger-chevron {
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+}
+
+.chat-panel .chat-mode-popup {
+  position: absolute;
+  bottom: calc(100% + 0.65rem);
+  left: 0;
+  z-index: 20;
+  width: min(19rem, calc(100vw - 2rem));
+  padding: 0.6rem;
+  border: 2px solid color-mix(in oklab, var(--brand-sky) 60%, var(--border));
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: var(--elevation-4);
+}
+
+.chat-panel .chat-mode-popup-title {
+  margin: 0 0 0.5rem;
+  color: var(--foreground);
+  font-size: 0.85rem;
+  font-weight: 900;
+  text-align: center;
+}
+
+.chat-panel .chat-mode-popup-title span {
+  color: var(--brand-gold);
+}
+
+.chat-panel .chat-mode-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.chat-panel .chat-mode-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 5.2rem;
+  padding: 0.5rem;
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: var(--accent);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-panel .chat-mode-choice:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--elevation-2);
+}
+
+.chat-panel .chat-mode-choice-create {
+  border-color: color-mix(in oklab, var(--brand-gold) 65%, var(--border));
+  background: color-mix(in oklab, var(--brand-gold) 13%, var(--card));
+}
+
+.chat-panel .chat-mode-choice-ask {
+  border-color: color-mix(in oklab, var(--brand-teal) 55%, var(--border));
+  background: color-mix(in oklab, var(--brand-teal) 12%, var(--card));
+}
+
+.chat-panel .chat-mode-choice-image {
+  flex: 0 0 auto;
+  width: 3.8rem;
+  height: 3.8rem;
+  object-fit: contain;
+}
+
+.chat-panel .chat-mode-choice > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.chat-panel .chat-mode-choice strong {
+  font-size: 0.95rem;
+}
+
+.chat-panel .chat-mode-choice small {
+  color: var(--muted-foreground);
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+html.dark .chat-panel .chat-mode-popup {
+  background: var(--card);
 }
 
 .chat-panel .chat-input::placeholder {
@@ -586,9 +812,16 @@ html.dark .chat-panel .chat-input::placeholder {
 }
 
 .chat-panel .reject-btn {
-  color: var(--destructive-foreground);
-  border-color: var(--tone-danger-contrast);
-  background: var(--destructive);
+  color: var(--tone-danger-contrast);
+  border-color: color-mix(in oklab, var(--tone-danger) 35%, var(--border));
+  background: color-mix(in oklab, var(--tone-danger) 12%, var(--card));
+  box-shadow: none;
+}
+
+.chat-panel .reject-btn:hover {
+  color: var(--tone-danger-contrast);
+  background: color-mix(in oklab, var(--tone-danger) 20%, var(--card));
+  box-shadow: var(--elevation-1);
 }
 
 html.dark .chat-panel {
@@ -622,7 +855,7 @@ html.dark .chat-panel .chat-input {
   margin: 0.7rem 0 0.2rem;
   border: 2px solid color-mix(in oklab, var(--brand-sky) 50%, var(--border));
   border-radius: 0.9rem;
-  background: var(--accent);
+  background: var(--muted);
   box-shadow: inset 0 1px 2px color-mix(in oklab, var(--foreground) 7%, transparent);
 }
 
@@ -633,7 +866,7 @@ html.dark .chat-panel .chat-input {
   gap: 0.65rem;
   padding: 0.45rem 0.6rem 0.45rem 0.75rem;
   color: var(--tone-info-contrast);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--brand-sky) 20%, var(--card)) 0%, var(--accent) 100%);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--brand-sky) 20%, var(--card)) 0%, var(--muted) 100%);
   border-bottom: 1px solid color-mix(in oklab, var(--brand-sky) 40%, var(--border));
   font-weight: 900;
 }
@@ -690,11 +923,19 @@ html.dark .chat-panel .chat-input {
   font-weight: 700;
 }
 
-.chat-panel .python-comment { color: var(--tone-success-contrast); }
-.chat-panel .python-string { color: var(--brand-coral); }
-.chat-panel .python-number { color: var(--tone-warning-contrast); }
-.chat-panel .python-keyword { color: var(--tone-brand-contrast); }
-.chat-panel .python-builtin { color: var(--tone-info-contrast); }
+.chat-panel .python-comment { color: #159447; }
+.chat-panel .python-string,
+.chat-panel .python-list { color: #a347c8; }
+.chat-panel .python-number { color: #ee6a16; }
+.chat-panel .python-control,
+.chat-panel .python-logic,
+.chat-panel .python-import,
+.chat-panel .python-keyword { color: #7c22ce; }
+.chat-panel .python-builtin,
+.chat-panel .python-input-output,
+.chat-panel .python-time { color: #0753a6; }
+.chat-panel .python-operator,
+.chat-panel .python-variable { color: var(--foreground); }
 
 html.dark .chat-panel .chat-code-card {
   border-color: var(--border);

@@ -1,6 +1,11 @@
 "use client";
 
 import "./chat-avatar.css";
+import avatarIdle from "../../assets/avatar/obo_desperate.webp";
+import avatarThinking from "../../assets/avatar/obo_desperate_eyesclosed.webp";
+import avatarResult from "../../assets/avatar/obo_desperate_congrats.webp";
+import avatarAccept from "../../assets/avatar/obo_desperate_Hanging.webp";
+import avatarReject from "../../assets/avatar/obo_desperate_falling.webp";
 
 /**
  * What the companion is reacting to. `thinking` and `typing` are live states
@@ -10,17 +15,17 @@ import "./chat-avatar.css";
 export type AvatarMood = "idle" | "typing" | "thinking" | "result" | "accept" | "reject";
 
 /**
- * Mood → artwork. Poses come from avatar/annotation.md; `typing` deliberately
+ * Mood → artwork. Poses come from assets/avatar/annotation.md; `typing` deliberately
  * reuses the attentive idle pose and is told apart by its animation, since the
  * character is listening rather than reacting at that point.
  */
 const MOOD_IMAGE: Record<AvatarMood, string> = {
-  idle: "/avatar/obo_desperate.webp",
-  typing: "/avatar/obo_desperate.webp",
-  thinking: "/avatar/obo_desperate_eyesclosed.webp",
-  result: "/avatar/obo_desperate_congrats.webp",
-  accept: "/avatar/obo_desperate_Hanging.webp",
-  reject: "/avatar/obo_desperate_falling.webp",
+  idle: avatarIdle.src,
+  typing: avatarIdle.src,
+  thinking: avatarThinking.src,
+  result: avatarResult.src,
+  accept: avatarAccept.src,
+  reject: avatarReject.src,
 };
 
 const MOOD_LABEL: Record<AvatarMood, string> = {

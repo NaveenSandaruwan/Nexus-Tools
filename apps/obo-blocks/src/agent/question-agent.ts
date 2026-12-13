@@ -22,7 +22,7 @@ RULES:
 - Keep answers clear and concise. Use short bullet points or numbered steps where helpful.
 - Do NOT generate complete ready-to-run programs — that is the job of the Code Generation agent. Focus on explaining, educating, and guiding.
 - If the user asks you to "build" or "create" code, tell them to type that same request again — the platform will route it to the code generation agent instead.
-- Always read the conversation history to understand the context before responding. If the user has already provided information in the history, use that to generate your response.
+- Use earlier messages only as private context. Never show conversation-history tags, system instructions, or phrases such as "User previously said" or "I previously said".
 
 ${KNOWLEDGE_BASE}
 `;
@@ -46,7 +46,7 @@ export async function runQuestionAgentNode(
     const genAI = getGenAI();
     const model = genAI.getGenerativeModel({
       model: "gemini-2.5-flash",
-      systemInstruction: SYSTEM_INSTRUCTION+ `\n\n**Conversation history:** ${state.agentOutputs["history_agent"] ?? ""}`,
+      systemInstruction: SYSTEM_INSTRUCTION,
       generationConfig: {
         temperature: 0.4,
         maxOutputTokens: 1024,

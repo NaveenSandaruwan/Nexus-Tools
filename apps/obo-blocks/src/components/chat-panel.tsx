@@ -2,6 +2,8 @@
 
 import { isValidElement, useState, useRef, useCallback, useEffect, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
+import createModeImage from "../../assets/create.png";
+import askModeImage from "../../assets/ask.png";
 
 import { useChatAnchor, AVATAR_SIZE } from "@/hooks/use-chat-anchor";
 import { useVersionHistory } from "@/hooks/use-version-history";
@@ -26,6 +28,7 @@ interface ChatMessage {
   orphaned?: boolean;
   /** Locally generated note (restore/undo); never counted as conversation. */
   isSystemNote?: boolean;
+  notice?: "success" | "warning" | "info";
   userMessageId?: number; // Link to the user message that prompted this response
 }
 
@@ -49,7 +52,9 @@ interface ChatPanelProps {
   currentCode?: string;
 }
 
-const PYTHON_TOKEN = /(#.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(\d+(?:\.\d+)?)\b|\b(for|in|if|else|elif|while|def|return|import|from|as|True|False|None|and|or|not|class|with|break|continue|pass)\b|\b(print|range|len|time|sleep)\b/gm;
+// Keep the original kid-friendly syntax colours while recognising the common
+// Python constructs the agent includes in its responses.
+const PYTHON_TOKEN = /(#.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(\d+(?:\.\d+)?)\b|\b(for|in|if|else|elif|while|break|continue|pass|try|except|finally|raise|assert|match|case)\b|\b(def|return|lambda|yield)\b|\b(True|False|None|and|or|not|is)\b|\b(import|from|as|class|with|global|nonlocal|del)\b|\b(print|input)\b|\b(time|sleep)\b|\b([A-Za-z_]\w*)(?=\s*\()|([\[\]{}])|((?:==|!=|<=|>=|\/\/|\*\*|[+\-*\/%=<>]))|\b([A-Za-z_]\w*)\b/gm;
 
 function highlightPython(source: string): ReactNode[] {
   const tokens: ReactNode[] = [];
@@ -66,8 +71,24 @@ function highlightPython(source: string): ReactNode[] {
         : match[3]
           ? "python-number"
           : match[4]
-            ? "python-keyword"
-            : "python-builtin";
+            ? "python-control"
+            : match[5]
+              ? "python-keyword"
+              : match[6]
+                ? "python-logic"
+                : match[7]
+                  ? "python-import"
+                  : match[8]
+                    ? "python-input-output"
+                    : match[9]
+                      ? "python-time"
+                      : match[10]
+                        ? "python-builtin"
+                        : match[11]
+                          ? "python-list"
+                          : match[12]
+                            ? "python-operator"
+                            : "python-variable";
     tokens.push(<span className={className} key={`${index}-${match[0]}`}>{match[0]}</span>);
     cursor = index + match[0].length;
   }
@@ -82,8 +103,10 @@ function MarkdownCodeCard({ children }: { children?: ReactNode }) {
     ? children
     : null;
   const source = String(codeElement?.props.children ?? children ?? "").replace(/\n$/, "");
-  const language = codeElement?.props.className?.replace("language-", "") ?? "";
-  const isPython = language === "python" || language === "py";
+  const language = codeElement?.props.className?.replace("language-", "").toLowerCase() ?? "";
+  // Agent-generated snippets are Python by default, even when a response
+  // omits the optional Markdown language label.
+  const isPython = !language || language === "python" || language === "py";
 
   const handleCopy = async () => {
     try {
@@ -132,6 +155,7 @@ export function ChatPanel({
   const [size, setSize] = useState({ width: 350, height: 460 });
   const [isResizing, setIsResizing] = useState(false);
   const [selectedMode, setSelectedMode] = useState<"agent" | "ask">("agent");
+  const [isModePickerOpen, setIsModePickerOpen] = useState(false);
   const [reaction, setReaction] = useState<AvatarMood | null>(null);
   const resizeStartRef = useRef({ x: 0, y: 0, width: 0, height: 0 });
   const reactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -263,11 +287,12 @@ export function ChatPanel({
         const botMessage: ChatMessage = {
           id: Date.now() + 1,
           text: success
-            ? "JSON detected and imported to workspace successfully!"
+            ? "✓ JSON detected and imported to workspace successfully!"
             : "That doesn't look like a workspace I can open. Please check the file and try again.",
           sender: "bot",
           timestamp: new Date(),
           isSystemNote: !success,
+          notice: success ? undefined : "warning",
         };
         setMessages((prev) => [...prev, botMessage]);
       }, 400);
@@ -400,12 +425,13 @@ export function ChatPanel({
                   {
                     id: Date.now() + 4,
                     text: success
-                      ? "✅ Code imported as blocks in your workspace!"
+                      ? "✓ Code imported as blocks in your workspace!"
                       : BLOCKS_ERROR,
                     sender: "bot",
                     timestamp: new Date(),
                     versionId,
                     isSystemNote: !success,
+                    notice: success ? undefined : "warning",
                   },
                 ]);
                 react(success ? "result" : "reject", success ? 2200 : 1600);
@@ -471,10 +497,10 @@ export function ChatPanel({
   ]);
 
   /** Appends a locally generated note that never enters the agent's context. */
-  const appendNote = useCallback((text: string) => {
+  const appendNote = useCallback((text: string, notice: ChatMessage["notice"] = "info") => {
     setMessages((prev) => [
       ...prev,
-      { id: Date.now(), text, sender: "bot", timestamp: new Date(), isSystemNote: true },
+      { id: Date.now(), text, sender: "bot", timestamp: new Date(), isSystemNote: true, notice },
     ]);
   }, []);
 
@@ -505,7 +531,7 @@ export function ChatPanel({
       // load can't leave the panel claiming a version it never applied.
       const applied = (onRestoreJson ?? onImportJson)?.(version.json) ?? false;
       if (!applied) {
-        appendNote("⚠️ Could not restore that version — the workspace was left unchanged.");
+        appendNote("Could not restore that version — the workspace was left unchanged.", "warning");
         return;
       }
 
@@ -514,7 +540,7 @@ export function ChatPanel({
       markContextUpTo(versionId);
       react("accept");
       appendNote(
-        `↺ Restored the blocks from **${version.timestamp.toLocaleTimeString([], {
+        `Restored the blocks from **${version.timestamp.toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
         })}** ("${version.label}"). Anything after it is out of context — we'll continue from here.`
@@ -533,7 +559,7 @@ export function ChatPanel({
       // loading "{}" is what clears it back to that state.
       const applied = (onRestoreJson ?? onImportJson)?.(version.parentJson ?? "{}") ?? false;
       if (!applied) {
-        appendNote("⚠️ Could not revert those blocks — the workspace was left unchanged.");
+        appendNote("Could not revert those blocks — the workspace was left unchanged.", "warning");
         return;
       }
 
@@ -544,7 +570,7 @@ export function ChatPanel({
       setMessages((prev) =>
         prev.map((m) => (m.versionId === versionId ? { ...m, discarded: true } : m))
       );
-      appendNote("↶ Reverted to the blocks from before that request.");
+      appendNote("Reverted to the blocks from before that request.");
     },
     [getVersion, discardVersion, onRestoreJson, onImportJson, markContextUpTo, appendNote, react]
   );
@@ -629,8 +655,16 @@ export function ChatPanel({
             >
               <div className="chat-bubble">
                 {msg.sender === "bot" ? (
-                  <div className="chat-markdown">
-                    <ReactMarkdown components={{ pre: MarkdownCodeCard }}>{msg.text}</ReactMarkdown>
+                  <div className={msg.notice ? `chat-notice chat-notice-${msg.notice}` : undefined}>
+                    {msg.notice && (
+                      <i
+                        className={`fa ${msg.notice === "success" ? "fa-check" : msg.notice === "warning" ? "fa-exclamation-triangle" : "fa-info-circle"}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div className="chat-markdown">
+                      <ReactMarkdown components={{ pre: MarkdownCodeCard }}>{msg.text}</ReactMarkdown>
+                    </div>
                   </div>
                 ) : (
                   <p style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</p>
@@ -680,21 +714,50 @@ export function ChatPanel({
 
       {/* Input area */}
       <div className="chat-input-area">
-        <div className="chat-mode-picker">
-          <span className="chat-mode-icon" aria-hidden="true">
-            {selectedMode === "agent" ? "🪄" : "💬"}
-          </span>
-          <select
-            className="chat-mode-dropdown"
-            value={selectedMode}
-            onChange={(e) => setSelectedMode(e.target.value as "agent" | "ask")}
-            title="Choose how Obo Junior helps"
-            aria-label="Choose how Obo Junior helps"
+        <div className="chat-mode-control">
+          <button
+            type="button"
+            className={`chat-mode-trigger chat-mode-trigger-${selectedMode}`}
+            onClick={() => setIsModePickerOpen((open) => !open)}
+            aria-expanded={isModePickerOpen}
+            aria-haspopup="dialog"
           >
-            <option value="agent">Create with Obo</option>
-            <option value="ask">Ask Obo</option>
-          </select>
-          <i className="fa fa-chevron-down chat-mode-chevron" aria-hidden="true" />
+            <i
+              className={`fa ${selectedMode === "agent" ? "fa-magic" : "fa-question-circle"} chat-mode-trigger-mark`}
+              aria-hidden="true"
+            />
+            {selectedMode === "agent" ? "Create" : "Ask"}
+            <i className="fa fa-chevron-up chat-mode-trigger-chevron" aria-hidden="true" />
+          </button>
+          {isModePickerOpen && (
+            <div className="chat-mode-popup" role="dialog" aria-label="Choose an option">
+              <p className="chat-mode-popup-title"><span aria-hidden="true">✨</span> Choose an option <span aria-hidden="true">✨</span></p>
+              <div className="chat-mode-options">
+                <button
+                  type="button"
+                  className="chat-mode-choice chat-mode-choice-create"
+                  onClick={() => {
+                    setSelectedMode("agent");
+                    setIsModePickerOpen(false);
+                  }}
+                >
+                  <img className="chat-mode-choice-image" src={createModeImage.src} alt="" aria-hidden="true" />
+                  <span><strong>Create</strong><small>Let me create code for you.</small></span>
+                </button>
+                <button
+                  type="button"
+                  className="chat-mode-choice chat-mode-choice-ask"
+                  onClick={() => {
+                    setSelectedMode("ask");
+                    setIsModePickerOpen(false);
+                  }}
+                >
+                  <img className="chat-mode-choice-image" src={askModeImage.src} alt="" aria-hidden="true" />
+                  <span><strong>Ask</strong><small>Ask a question about coding.</small></span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
         <div className="chat-input-shell">
           <span className="chat-input-sparkle" aria-hidden="true">✦</span>
