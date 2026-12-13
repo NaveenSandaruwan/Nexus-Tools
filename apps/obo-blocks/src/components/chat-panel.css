@@ -544,3 +544,101 @@ html.dark .chat-panel .chat-input {
   color: #f4fbff;
 }
 
+/* Python snippets get a friendly, readable lesson-card treatment. */
+.chat-panel .chat-code-card {
+  overflow: hidden;
+  margin: 0.7rem 0 0.2rem;
+  border: 2px solid #a9d2fa;
+  border-radius: 0.9rem;
+  background: #f6fbff;
+  box-shadow: inset 0 1px 2px rgb(8 43 114 / 7%);
+}
+
+.chat-panel .chat-code-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.45rem 0.6rem 0.45rem 0.75rem;
+  color: #074a9c;
+  background: linear-gradient(180deg, #e9f5ff 0%, #d8edff 100%);
+  border-bottom: 1px solid #b7dbfb;
+  font-weight: 900;
+}
+
+.chat-panel .chat-code-card-header > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.chat-panel .chat-code-card-header .fa-code {
+  font-size: 1.1rem;
+}
+
+.chat-panel .chat-code-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  color: #0753a6;
+  border: 1px solid #8cc5f7;
+  border-radius: 0.6rem;
+  background: #ffffff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(8 43 114 / 12%);
+}
+
+.chat-panel .chat-code-copy-btn:hover {
+  background: #e6f4ff;
+}
+
+.chat-panel .chat-code-card pre,
+.chat-panel .chat-markdown .chat-code-card pre {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  overflow-x: auto;
+  color: #0a2762;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.93rem;
+  line-height: 1.48;
+}
+
+.chat-panel .chat-code-card code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-weight: 700;
+}
+
+.chat-panel .python-comment { color: #159447; }
+.chat-panel .python-string { color: #a347c8; }
+.chat-panel .python-number { color: #ee6a16; }
+.chat-panel .python-keyword { color: #7c22ce; }
+.chat-panel .python-builtin { color: #0753a6; }
+
+html.dark .chat-panel .chat-code-card {
+  border-color: #3d82b6;
+  background: #142e45;
+}
+
+html.dark .chat-panel .chat-code-card-header {
+  color: #d9efff;
+  background: #1d527a;
+  border-bottom-color: #3d82b6;
+}
+
+html.dark .chat-panel .chat-code-copy-btn {
+  color: #e5f4ff;
+  border-color: #69b4ed;
+  background: #17476c;
+}
+
+html.dark .chat-panel .chat-code-card pre {
+  color: #e5f4ff;
+}
+

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { isValidElement, useState, useRef, useCallback, useEffect, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 
 import { useChatAnchor, AVATAR_SIZE } from "@/hooks/use-chat-anchor";
@@ -47,6 +47,66 @@ interface ChatPanelProps {
   onGetWorkspaceJson?: () => string | null;
   onConvertPython?: (pythonCode: string) => Promise<string | null>;
   currentCode?: string;
+}
+
+const PYTHON_TOKEN = /(#.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(\d+(?:\.\d+)?)\b|\b(for|in|if|else|elif|while|def|return|import|from|as|True|False|None|and|or|not|class|with|break|continue|pass)\b|\b(print|range|len|time|sleep)\b/gm;
+
+function highlightPython(source: string): ReactNode[] {
+  const tokens: ReactNode[] = [];
+  let cursor = 0;
+
+  for (const match of source.matchAll(PYTHON_TOKEN)) {
+    const index = match.index ?? 0;
+    if (index > cursor) tokens.push(source.slice(cursor, index));
+
+    const className = match[1]
+      ? "python-comment"
+      : match[2]
+        ? "python-string"
+        : match[3]
+          ? "python-number"
+          : match[4]
+            ? "python-keyword"
+            : "python-builtin";
+    tokens.push(<span className={className} key={`${index}-${match[0]}`}>{match[0]}</span>);
+    cursor = index + match[0].length;
+  }
+
+  if (cursor < source.length) tokens.push(source.slice(cursor));
+  return tokens;
+}
+
+function MarkdownCodeCard({ children }: { children?: ReactNode }) {
+  const [copied, setCopied] = useState(false);
+  const codeElement = isValidElement<{ children?: ReactNode; className?: string }>(children)
+    ? children
+    : null;
+  const source = String(codeElement?.props.children ?? children ?? "").replace(/\n$/, "");
+  const language = codeElement?.props.className?.replace("language-", "") ?? "";
+  const isPython = language === "python" || language === "py";
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(source);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch (error) {
+      console.error("Unable to copy code:", error);
+    }
+  };
+
+  return (
+    <section className="chat-code-card" aria-label={isPython ? "Python code" : "Code example"}>
+      <div className="chat-code-card-header">
+        <span><i className="fa fa-code" aria-hidden="true" /> {isPython ? "Python Code" : "Code"}</span>
+        <button className="chat-code-copy-btn" onClick={handleCopy} type="button">
+          <i className={`fa ${copied ? "fa-check" : "fa-copy"}`} aria-hidden="true" />
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <pre><code className={isPython ? "language-python" : undefined}>{isPython ? highlightPython(source) : source}</code></pre>
+    </section>
+  );
 }
 
 export function ChatPanel({
@@ -565,7 +625,7 @@ export function ChatPanel({
               <div className="chat-bubble">
                 {msg.sender === "bot" ? (
                   <div className="chat-markdown">
-                    <ReactMarkdown>{msg.text}</ReactMarkdown>
+                    <ReactMarkdown components={{ pre: MarkdownCodeCard }}>{msg.text}</ReactMarkdown>
                   </div>
                 ) : (
                   <p style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</p>
