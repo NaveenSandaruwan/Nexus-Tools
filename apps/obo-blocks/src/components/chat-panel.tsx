@@ -680,15 +680,22 @@ export function ChatPanel({
 
       {/* Input area */}
       <div className="chat-input-area">
-        <select
-          className="chat-mode-dropdown"
-          value={selectedMode}
-          onChange={(e) => setSelectedMode(e.target.value as "agent" | "ask")}
-          title="Select mode"
-        >
-          <option value="agent">🪄 Agent</option>
-          <option value="ask">❓ Ask</option>
-        </select>
+        <div className="chat-mode-picker">
+          <span className="chat-mode-icon" aria-hidden="true">
+            {selectedMode === "agent" ? "🪄" : "💬"}
+          </span>
+          <select
+            className="chat-mode-dropdown"
+            value={selectedMode}
+            onChange={(e) => setSelectedMode(e.target.value as "agent" | "ask")}
+            title="Choose how Obo Junior helps"
+            aria-label="Choose how Obo Junior helps"
+          >
+            <option value="agent">Create with Obo</option>
+            <option value="ask">Ask Obo</option>
+          </select>
+          <i className="fa fa-chevron-down chat-mode-chevron" aria-hidden="true" />
+        </div>
         <div className="chat-input-shell">
           <span className="chat-input-sparkle" aria-hidden="true">✦</span>
           <textarea
