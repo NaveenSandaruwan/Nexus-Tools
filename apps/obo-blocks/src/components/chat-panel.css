@@ -325,3 +325,222 @@ html.dark .chat-panel .chat-input::placeholder {
   transform: translateY(0);
 }
 
+/* Obo Junior conversation card: soft, playful and easy to scan. */
+.chat-panel {
+  overflow: hidden;
+  border: 2px solid #7dd3fc;
+  border-radius: 1.75rem;
+  background: #f8fcff;
+  box-shadow: 0 18px 44px rgb(2 47 73 / 25%), 0 5px 12px rgb(33 156 188 / 20%);
+}
+
+.chat-panel .chat-header {
+  min-height: 4.6rem;
+  padding: 0.75rem 1.25rem;
+  color: #082b72;
+  background: linear-gradient(135deg, #18b6e4 0%, #22b6db 55%, #13a4d4 100%);
+  border-bottom: 3px solid #8bdcff;
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 38%);
+}
+
+.chat-panel .chat-title {
+  color: #082b72;
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 42%);
+}
+
+.chat-panel .chat-header-left > .fa-comment {
+  color: #facc15;
+  font-size: 1.35rem;
+  text-shadow: 0 1px 0 #a16207;
+}
+
+.chat-panel .chat-close-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgb(8 43 114 / 22%);
+  border-radius: 50%;
+  color: #082b72;
+  background: rgb(255 255 255 / 30%);
+}
+
+.chat-panel .chat-messages {
+  padding: 1rem;
+  gap: 0.8rem;
+  background:
+    radial-gradient(circle at 10% 0%, rgb(255 255 255 / 90%) 0 2.3rem, transparent 2.4rem),
+    linear-gradient(180deg, #eef8ff 0%, #f8fcff 100%);
+}
+
+.chat-panel .chat-message {
+  max-width: 90%;
+}
+
+.chat-panel .chat-bubble {
+  padding: 0.8rem 0.95rem;
+  border: 2px solid #b4dcff;
+  border-radius: 1.35rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.48;
+  box-shadow: 0 3px 10px rgb(8 43 114 / 8%);
+}
+
+.chat-panel .chat-message-bot .chat-bubble {
+  color: #082b72;
+  background: linear-gradient(135deg, #ffffff 0%, #eaf5ff 100%);
+  border-bottom-left-radius: 0.35rem;
+}
+
+.chat-panel .chat-message-user .chat-bubble {
+  color: #ffffff;
+  background: linear-gradient(135deg, #169bc8 0%, #0877b5 100%);
+  border-color: #0877b5;
+  border-bottom-right-radius: 0.35rem;
+}
+
+.chat-panel .chat-time {
+  color: #527096;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.chat-panel .chat-message-user .chat-time {
+  color: rgb(255 255 255 / 82%);
+}
+
+.chat-panel .chat-markdown pre {
+  border: 2px solid #9bcaf8;
+  border-radius: 0.85rem;
+  background: #f7fbff;
+  box-shadow: inset 0 1px 2px rgb(8 43 114 / 8%);
+}
+
+.chat-panel .chat-input-area {
+  gap: 0.7rem;
+  padding: 0.9rem 1rem 1rem;
+  border-top: 2px solid #c5e7ff;
+  background: #ffffff;
+}
+
+.chat-panel .chat-input-shell {
+  display: flex;
+  align-items: center;
+  order: 1;
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  min-height: 3.45rem;
+  border: 2px solid #57b4f4;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: inset 0 1px 3px rgb(8 43 114 / 8%);
+}
+
+.chat-panel .chat-input-sparkle {
+  padding-left: 1rem;
+  color: #f7b919;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.chat-panel .chat-input {
+  flex: 1;
+  width: auto;
+  height: 3.1rem;
+  min-height: 3.1rem;
+  max-height: 3.1rem;
+  padding: 0.72rem 0.8rem 0.72rem 0.7rem;
+  color: #082b72;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.chat-panel .chat-input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.chat-panel .chat-input-shell:focus-within {
+  border-color: #169bc8;
+  box-shadow: 0 0 0 4px rgb(84 175 231 / 25%);
+}
+
+.chat-panel .chat-input::placeholder {
+  color: #7186ad;
+  font-weight: 600;
+}
+
+.chat-panel .chat-mode-dropdown {
+  min-width: 7.6rem;
+  min-height: 2.9rem;
+  padding: 0.4rem 0.7rem;
+  color: #082b72;
+  border: 2px solid #249bed;
+  border-radius: 0.9rem;
+  background: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 800;
+  box-shadow: 0 2px 0 #9bcaf8;
+}
+
+.chat-panel .chat-send-btn {
+  min-width: 5.6rem;
+  min-height: 2.9rem;
+  border-color: #0877b5;
+  background: linear-gradient(135deg, #1ba8ef 0%, #0877d5 100%);
+  box-shadow: 0 3px 0 #075fa8, 0 5px 12px rgb(8 119 213 / 24%);
+}
+
+.chat-panel .chat-send-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #2bb7f6 0%, #086ec4 100%);
+}
+
+.chat-panel .chat-version-actions {
+  padding: 0.2rem 0 0.45rem;
+}
+
+.chat-panel .version-badge {
+  color: #08735a;
+  border-color: #5eead4;
+  background: #e9fff8;
+}
+
+.chat-panel .restore-btn,
+.chat-panel .accept-btn {
+  color: #ffffff;
+  border-color: #0877b5;
+  background: #169bc8;
+}
+
+.chat-panel .reject-btn {
+  border-color: #5b708e;
+  background: #8094b2;
+}
+
+html.dark .chat-panel {
+  background: #162535;
+  border-color: #219cbc;
+}
+
+html.dark .chat-panel .chat-messages {
+  background: linear-gradient(180deg, #1b344a 0%, #162535 100%);
+}
+
+html.dark .chat-panel .chat-message-bot .chat-bubble,
+html.dark .chat-panel .chat-input-area,
+html.dark .chat-panel .chat-input-shell,
+html.dark .chat-panel .chat-mode-dropdown {
+  color: #e8f5ff;
+  background: #213b53;
+  border-color: #4a91c5;
+}
+
+html.dark .chat-panel .chat-input {
+  color: #f4fbff;
+}
+

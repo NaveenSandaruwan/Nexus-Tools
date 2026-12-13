@@ -624,15 +624,18 @@ export function ChatPanel({
           <option value="agent">🪄 Agent</option>
           <option value="ask">❓ Ask</option>
         </select>
-        <textarea
-          className="chat-input"
-          placeholder="What shall we build today?"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          rows={1}
-          wrap="off"
-        />
+        <div className="chat-input-shell">
+          <span className="chat-input-sparkle" aria-hidden="true">✦</span>
+          <textarea
+            className="chat-input"
+            placeholder="What shall we build today?"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            rows={1}
+            wrap="off"
+          />
+        </div>
         <button
           className="chat-send-btn"
           onClick={handleSend}
