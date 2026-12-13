@@ -610,7 +610,8 @@ html.dark .chat-panel .chat-input {
 .chat-panel .chat-markdown .chat-code-card pre {
   margin: 0;
   padding: 0.75rem 0.9rem;
-  overflow-x: auto;
+  max-width: 100%;
+  overflow-x: hidden;
   color: #0a2762;
   border: 0;
   border-radius: 0;
@@ -618,6 +619,8 @@ html.dark .chat-panel .chat-input {
   box-shadow: none;
   font-size: 0.93rem;
   line-height: 1.48;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .chat-panel .chat-code-card code {
