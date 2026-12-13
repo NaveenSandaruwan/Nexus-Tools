@@ -491,7 +491,7 @@ export function ChatPanel({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) {
+      if (e.key === "Enter") {
         e.preventDefault();
         handleSend();
       }
@@ -626,11 +626,12 @@ export function ChatPanel({
         </select>
         <textarea
           className="chat-input"
-          placeholder="Type a message... (Shift+Enter for new line)"
+          placeholder="What shall we build today?"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           rows={1}
+          wrap="off"
         />
         <button
           className="chat-send-btn"
