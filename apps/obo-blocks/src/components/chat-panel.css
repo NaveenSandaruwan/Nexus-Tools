@@ -41,6 +41,14 @@
   background-color: rgb(2 47 73 / 14%);
 }
 
+.chat-panel .chat-close-cross {
+  display: block;
+  font-family: Arial, sans-serif;
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* Keep message alignment intact when version controls wrap an entry. */
 .chat-panel .chat-entry {
   display: flex;

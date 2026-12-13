@@ -607,8 +607,9 @@ export function ChatPanel({
             togglePanel();
           }}
           title="Close Chat"
+          aria-label="Close chat"
         >
-          <i className="fa fa-xmark" />
+          <span className="chat-close-cross" aria-hidden="true">×</span>
         </button>
       </div>
 
