@@ -637,11 +637,12 @@ export function ChatPanel({
           onClick={handleSend}
           disabled={!input.trim() || isLoading}
           title="Send"
+          aria-label="Send message"
         >
           {isLoading ? (
             <i className="fa fa-spinner fa-spin" />
           ) : (
-            <>📤 <i className="fa fa-paper-plane" /></>
+            <>Send <i className="fa fa-paper-plane" aria-hidden="true" /></>
           )}
         </button>
       </div>
