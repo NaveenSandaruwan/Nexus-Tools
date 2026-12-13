@@ -561,6 +561,9 @@ html.dark .chat-panel .chat-mode-dropdown {
 
 html.dark .chat-panel .chat-input {
   color: var(--foreground);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 /* Python snippets get a friendly, readable lesson-card treatment. */
