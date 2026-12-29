@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 
 /** Rendered size of the avatar, in px. */
 export const AVATAR_SIZE = 88;
@@ -33,12 +33,6 @@ export function useChatAnchor(panelWidth: number, panelHeight: number) {
   const [viewport, setViewport] = useState({ w: 0, h: 0 });
   const [avatarPos, setAvatarPos] = useState({ x: -1, y: -1 });
   const [isDragging, setIsDragging] = useState(false);
-
-  // Read inside pointer handlers, which outlive the render that created them.
-  const avatarPosRef = useRef(avatarPos);
-  const viewportRef = useRef(viewport);
-  avatarPosRef.current = avatarPos;
-  viewportRef.current = viewport;
 
   // Track the viewport and keep the avatar inside it as the window changes.
   useEffect(() => {
@@ -106,8 +100,10 @@ export function useChatAnchor(panelWidth: number, panelHeight: number) {
 
     const startX = e.clientX;
     const startY = e.clientY;
-    const offsetX = e.clientX - avatarPosRef.current.x;
-    const offsetY = e.clientY - avatarPosRef.current.y;
+    // Where in the avatar the pointer landed, so it does not jump to the
+    // cursor on the first move.
+    const offsetX = e.clientX - avatarPos.x;
+    const offsetY = e.clientY - avatarPos.y;
     let travelled = 0;
 
     const handleMove = (ev: PointerEvent) => {
@@ -115,10 +111,13 @@ export function useChatAnchor(panelWidth: number, panelHeight: number) {
       if (travelled <= TAP_SLOP) return; // still could be a click; don't jitter
 
       setIsDragging(true);
-      const { w, h } = viewportRef.current;
+      // Measured here rather than read from `viewport`: this handler outlives
+      // the render that made it, and the window can be resized mid-drag.
+      const maxX = Math.max(0, window.innerWidth - AVATAR_SIZE);
+      const maxY = Math.max(0, window.innerHeight - AVATAR_SIZE);
       setAvatarPos({
-        x: clamp(ev.clientX - offsetX, 0, Math.max(0, w - AVATAR_SIZE)),
-        y: clamp(ev.clientY - offsetY, 0, Math.max(0, h - AVATAR_SIZE)),
+        x: clamp(ev.clientX - offsetX, 0, maxX),
+        y: clamp(ev.clientY - offsetY, 0, maxY),
       });
     };
 
@@ -134,7 +133,18 @@ export function useChatAnchor(panelWidth: number, panelHeight: number) {
     el.addEventListener("pointermove", handleMove);
     el.addEventListener("pointerup", handleEnd);
     el.addEventListener("pointercancel", handleEnd);
-  }, []);
+    /*
+     * Depends on the anchor's position, instead of mirroring it into a ref that
+     * was written during render.
+     *
+     * That write is what `react-hooks/refs` flagged, and the rule is right: a
+     * render can be discarded before it commits, so a ref assigned in the render
+     * body can end up holding a position the user never saw. Taking the value as
+     * a dependency gets the committed one, and the identity churn costs nothing —
+     * every drag frame re-renders anyway, since `avatarPos` is what moves the
+     * avatar.
+     */
+  }, [avatarPos.x, avatarPos.y]);
 
   return { avatarPos, isDragging, startDrag, placement, ready: viewport.w > 0 };
 }

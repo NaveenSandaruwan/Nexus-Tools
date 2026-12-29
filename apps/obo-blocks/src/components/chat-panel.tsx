@@ -2,13 +2,14 @@
 
 import { isValidElement, useState, useRef, useCallback, useEffect, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
-import createModeImage from "../../assets/create.png";
-import askModeImage from "../../assets/ask.png";
+
 
 import { useChatAnchor, AVATAR_SIZE } from "@/hooks/use-chat-anchor";
 import { useVersionHistory } from "@/hooks/use-version-history";
 
 import { ChatAvatar, type AvatarMood } from "./chat-avatar";
+import askModeImage from "../../assets/ask.png";
+import createModeImage from "../../assets/create.png";
 
 import type { ConversationMessage } from "@/agent/types";
 
@@ -54,7 +55,7 @@ interface ChatPanelProps {
 
 // Keep the original kid-friendly syntax colours while recognising the common
 // Python constructs the agent includes in its responses.
-const PYTHON_TOKEN = /(#.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(\d+(?:\.\d+)?)\b|\b(for|in|if|else|elif|while|break|continue|pass|try|except|finally|raise|assert|match|case)\b|\b(def|return|lambda|yield)\b|\b(True|False|None|and|or|not|is)\b|\b(import|from|as|class|with|global|nonlocal|del)\b|\b(print|input)\b|\b(time|sleep)\b|\b([A-Za-z_]\w*)(?=\s*\()|([\[\]{}])|((?:==|!=|<=|>=|\/\/|\*\*|[+\-*\/%=<>]))|\b([A-Za-z_]\w*)\b/gm;
+const PYTHON_TOKEN = /(#.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(\d+(?:\.\d+)?)\b|\b(for|in|if|else|elif|while|break|continue|pass|try|except|finally|raise|assert|match|case)\b|\b(def|return|lambda|yield)\b|\b(True|False|None|and|or|not|is)\b|\b(import|from|as|class|with|global|nonlocal|del)\b|\b(print|input)\b|\b(time|sleep)\b|\b([A-Za-z_]\w*)(?=\s*\()|([[\]{}])|((?:==|!=|<=|>=|\/\/|\*\*|[+\-*/%=<>]))|\b([A-Za-z_]\w*)\b/gm;
 
 function highlightPython(source: string): ReactNode[] {
   const tokens: ReactNode[] = [];

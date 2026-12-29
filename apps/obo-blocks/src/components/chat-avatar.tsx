@@ -2,10 +2,10 @@
 
 import "./chat-avatar.css";
 import avatarIdle from "../../assets/avatar/obo_desperate.webp";
-import avatarThinking from "../../assets/avatar/obo_desperate_eyesclosed.webp";
 import avatarResult from "../../assets/avatar/obo_desperate_congrats.webp";
-import avatarAccept from "../../assets/avatar/obo_desperate_Hanging.webp";
+import avatarThinking from "../../assets/avatar/obo_desperate_eyesclosed.webp";
 import avatarReject from "../../assets/avatar/obo_desperate_falling.webp";
+import avatarAccept from "../../assets/avatar/obo_desperate_Hanging.webp";
 
 /**
  * What the companion is reacting to. `thinking` and `typing` are live states

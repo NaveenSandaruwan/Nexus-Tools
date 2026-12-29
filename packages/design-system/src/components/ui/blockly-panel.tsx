@@ -26,12 +26,34 @@ type BlocklyPanelProps = Omit<React.ComponentProps<"div">, "title"> & {
   children: React.ReactNode
 }
 
+/*
+ * One id per workspace object, so `ToolboxToggle` can be keyed on it.
+ *
+ * A freshly injected workspace shows its toolbox, so the toggle has to start at
+ * "open" again — it used to do that with a `setOpen(true)` in its effect, which
+ * is a cascading render on every mount, and which left the measured `width`
+ * from the previous workspace in place. Remounting resets both, and costs
+ * nothing: the map is keyed on object identity, so a given workspace keeps its
+ * id for as long as it is alive.
+ */
+const workspaceIds = new WeakMap<ToolboxWorkspace, number>()
+let nextWorkspaceId = 0
+
+function workspaceId(workspace: ToolboxWorkspace): number {
+  const existing = workspaceIds.get(workspace)
+  if (existing !== undefined) return existing
+  const id = ++nextWorkspaceId
+  workspaceIds.set(workspace, id)
+  return id
+}
+
 function ToolboxToggle({ workspace }: { workspace: ToolboxWorkspace }) {
+  // Starts open because an injected workspace shows its toolbox; the component
+  // is keyed on the workspace, so a new one arrives with this state fresh.
   const [open, setOpen] = React.useState(true)
   const [width, setWidth] = React.useState(0)
 
   React.useEffect(() => {
-    setOpen(true)
     const toolbox = workspace.getInjectionDiv().querySelector<HTMLElement>(".blocklyToolbox")
     if (!toolbox) return
     toolbox.style.paddingTop = "2.5rem" // room for the header row
@@ -97,7 +119,7 @@ function BlocklyPanel({
     >
       <div className="relative h-full min-h-0 w-full">
         {children}
-        {workspace && <ToolboxToggle workspace={workspace} />}
+        {workspace && <ToolboxToggle key={workspaceId(workspace)} workspace={workspace} />}
       </div>
     </Panel>
   )
