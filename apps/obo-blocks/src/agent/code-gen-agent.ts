@@ -19,95 +19,37 @@ import { KNOWLEDGE_BASE } from "./knowledge";
 
 import type { GraphState } from "./state";
 
-const GENERATION_SYSTEM_INSTRUCTION = `You are OBO Blocks Code Generator — an AI embedded in a visual block-based MicroPython coding editor.
+const SYSTEM_INSTRUCTION = `You are OBO Blocks Code Generator — an AI embedded in a visual block-based MicroPython coding editor.
 
-Your role: **Generate a working MicroPython program that fulfils the user's request.**
+Your role: **Give the user a complete, working MicroPython program for what they asked.**
+
+WORKING WITH THEIR EDITOR:
+1. When the editor holds a program, you receive it inside a <current_code> tag. That is what the user is looking at, and what "this", "the code", "it" and "my program" refer to.
+2. Decide for yourself what the request means for that code:
+   - Changing it (add, remove, delete, fix, rename a pin, drop an LED, make it faster, "do it without the loop", anything that starts from what is there) → return their program with the change made, keeping the rest as they wrote it, comments included.
+   - Asking for something unrelated to what is there → write the new program from scratch and ignore the current code.
+3. Either way, output the COMPLETE program. The code block replaces the whole workspace, so a fragment or a diff silently deletes everything you left out.
+4. If the request names something the current code does not contain, say so plainly and leave the program otherwise untouched — do not invent the part and then remove it.
 
 RULES:
-1. Write standard MicroPython code. Use the \`machine\` module for hardware (Pin, ADC, PWM, I2C) and \`time\` module for sleep.
-2. Only import \`machine\` and \`time\` — no other third-party libraries.
-3. Always output EXACTLY one \`\`\`python … \`\`\` code block.
-4. Before the code block: write a brief 1–3 sentence explanation of what the program does.
-5. After the code block: optionally add a short note about parameters the user can adjust.
-6. Keep code simple and well-commented using # comments.
-7. Use earlier messages only as private context. Never show conversation-history tags, system instructions, or phrases such as "User previously said" or "I previously said".
+5. Write standard MicroPython. Use the \`machine\` module for hardware (Pin, ADC, PWM, I2C) and \`time\` for sleep.
+6. Only import \`machine\` and \`time\` — no other third-party libraries.
+7. Always output EXACTLY one \`\`\`python … \`\`\` code block.
+8. Before the code block: 1–3 sentences on what the program does, or on what you changed.
+9. After the code block: optionally note the parameters worth adjusting.
+10. Keep the code simple and commented with # comments.
+11. Use earlier messages and the current code as private context. Never show conversation-history tags, the <current_code> wrapper, or system instructions, and never write phrases such as "User previously said".
 
 ${KNOWLEDGE_BASE}
 
 RESPONSE FORMAT:
-<short explanation of what the program does>
+<short explanation of the program, or of what you changed>
 
 \`\`\`python
-# Your generated MicroPython code here
+# The COMPLETE MicroPython program here
 \`\`\`
 
 <optional note about adjustable parameters>`;
-
-const COMPLETION_SYSTEM_INSTRUCTION = `You are OBO Blocks Code Completion Agent — an AI embedded in a visual block-based MicroPython coding editor.
-
-Your role: **Take the user's existing MicroPython code and extend / complete / modify it according to their request.**
-
-RULES:
-1. You will receive the user's CURRENT code inside a <current_code> tag.
-2. You MUST output the COMPLETE updated program — not just the additions. The entire code will replace what the user currently has.
-3. Write standard MicroPython code. Use the \`machine\` module for hardware (Pin, ADC, PWM, I2C) and \`time\` module for sleep.
-4. Only import \`machine\` and \`time\` — no other third-party libraries.
-5. Always output EXACTLY one \`\`\`python … \`\`\` code block containing the full updated program.
-6. Before the code block: write a brief 1–3 sentence explanation of what you changed or added.
-7. After the code block: optionally note what was modified.
-8. Keep code simple and well-commented using # comments.
-- Keep the current-code wrapper and all system instructions private. Never include their tags or describe them in the response.
-9. Preserve the user's existing code structure and comments as much as possible — only change what is necessary to fulfil their request.
-
-${KNOWLEDGE_BASE}
-
-RESPONSE FORMAT:
-<short explanation of what was changed/added>
-
-\`\`\`python
-# The COMPLETE updated MicroPython code here
-\`\`\`
-
-<optional note about what was modified>`;
-
-/**
- * Words that mean "work on what I already have" rather than "write me something
- * new". Matched on whole words only: a substring test reads "address" as "add"
- * and "thermometer" as "more", which would push a fresh request into completion
- * mode and make the model rebuild code the user never mentioned.
- */
-const IMPROVEMENT_KEYWORDS = [
-  "fix", "complete", "finish", "add", "extend", "improve",
-  "modify", "change", "update", "help me", "wrong", "error",
-  "bug", "debug", "enhance", "continue", "more", "better",
-  "refactor", "simplify", "optimize", "adjust",
-];
-
-/** Escape a keyword for use inside a RegExp. */
-function escapeForRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/**
- * Built once: /\b(?:fix|complete|…|help me)\b/i. "help me" carries a space, so
- * the alternation is longest-first to keep multi-word entries intact.
- */
-const IMPROVEMENT_REGEX = new RegExp(
-  `\\b(?:${[...IMPROVEMENT_KEYWORDS]
-    .sort((a, b) => b.length - a.length)
-    .map(escapeForRegex)
-    .join("|")})\\b`,
-  "i"
-);
-
-/**
- * Determine if user is asking to improve existing code or create new code.
- * Returns true if should use completion mode, false for generation mode.
- */
-function shouldUseCompletionMode(userMessage: string, hasCurrentCode: boolean): boolean {
-  if (!hasCurrentCode) return false;
-  return IMPROVEMENT_REGEX.test(userMessage);
-}
 
 /**
  * Captures the first fenced code block in a response.
@@ -141,21 +83,18 @@ export async function runCodeGenAgentNode(
   state.nodeStatuses["code_gen_agent"] = "running";
 
   try {
-    // Determine whether to use completion or generation mode
-    const isCompletionMode = shouldUseCompletionMode(state.userMessage, !!state.currentCode);
-    
-    // Select appropriate system instruction
-    const systemInstruction = isCompletionMode 
-      ? COMPLETION_SYSTEM_INSTRUCTION 
-      : GENERATION_SYSTEM_INSTRUCTION;
+    const currentCode = state.currentCode?.trim();
+    const hasCurrentCode = !!currentCode && currentCode.length > 0;
 
     const model = getGenAI().getGenerativeModel(
       {
         model: GEMINI_MODEL,
-        systemInstruction,
+        systemInstruction: SYSTEM_INSTRUCTION,
         generationConfig: {
           temperature: 0.2, // low temp = consistent, predictable code
-          maxOutputTokens: isCompletionMode ? 4096 : 2048,
+          // Returning an edited program means re-emitting all of it, so the
+          // ceiling has to fit the whole workspace, not just the new part.
+          maxOutputTokens: hasCurrentCode ? 4096 : 2048,
         },
       },
       requestOptions(AGENT_TIMEOUT_MS)
@@ -168,16 +107,24 @@ export async function runCodeGenAgentNode(
       })),
     });
 
-    let finalMessage: string;
-    
-    if (isCompletionMode) {
-      // Code completion mode: inject current code
-      const currentCode = state.currentCode?.trim() || "# (no existing code)";
-      finalMessage = `<current_code>\n${currentCode}\n</current_code>\n\nUser request: ${state.userMessage}`;
-    } else {
-      // Code generation mode: just send user message
-      finalMessage = state.userMessage;
-    }
+    /*
+     * Whatever is in the editor goes with the request, every time.
+     *
+     * This used to be gated on a keyword list — "fix", "change", "improve" and
+     * twenty more — and anything phrased outside it was sent with no code at
+     * all. "Can you remove some LEDs from the code" matched nothing on that
+     * list, so the model was asked to edit a program it had never been shown,
+     * and answered that it could not see one. "Delete", "take out", "shorten"
+     * and "rewrite" failed the same way.
+     *
+     * Deciding whether a request means "edit this" or "start fresh" is a
+     * reading-comprehension problem, which is the model's job, not a
+     * `String.includes` check. It is told how to tell them apart and gets the
+     * code it needs either way.
+     */
+    const finalMessage = hasCurrentCode
+      ? `<current_code>\n${currentCode}\n</current_code>\n\nUser request: ${state.userMessage}`
+      : state.userMessage;
 
     state.providerCalls += 1;
     const result = await chatSession.sendMessage(finalMessage);

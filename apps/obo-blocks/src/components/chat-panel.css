@@ -1,4 +1,898 @@
 /* ==========================================================
+   Obo Junior chat panel
+
+   Aimed between the old panel and the rest of the workspace: it still reads as
+   the friendly assistant — rounded, roomy, the mascot and the illustrated mode
+   cards intact — but it is built from the same material as every other surface
+   in the app. Concretely, against the design system's `Panel` and `Button`:
+
+     · one surface colour per element, from the token set. No gradients, no
+       `text-shadow`, no coloured 2px outlines.
+     · 1px `--border` hairlines, not 2–3px brand-sky ones.
+     · radii a step softer than the app's `rounded-lg`, not three times it.
+     · weights stop at 600. The old file ran 800–900 almost everywhere, which is
+       most of what made it read as a toy.
+     · the focus ring every other control uses: `--ring` plus a 3px halo.
+
+   This file owns the whole panel, structure included — it used to share the job
+   with `styles/globals.css`, and the two halves fought.
+   ========================================================== */
+
+/* ── Scale ────────────────────────────────────────────────
+   Named here so the panel keeps one rhythm; the old file picked a fresh
+   magic number per rule (1.75rem, 1.35rem, 0.9rem, 0.85rem radii, all at once).
+   ───────────────────────────────────────────────────────── */
+.chat-panel {
+  --chat-radius: 0.875rem;
+  --chat-radius-sm: 0.5rem;
+  --chat-bubble-radius: 0.875rem;
+  /* The corner nearest the speaker, which is what reads as a tail. */
+  --chat-bubble-tail: 0.25rem;
+  --chat-control-height: 2.25rem;
+  --chat-font-size: 0.875rem;
+}
+
+/* ──────────────────────────────────────────────────────────
+   Panel shell
+   ────────────────────────────────────────────────────────── */
+
+.chat-panel {
+  position: fixed;
+  z-index: 9000;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  width: 350px;
+  height: 460px;
+  border: 1px solid var(--border);
+  border-radius: var(--chat-radius);
+  background: var(--card);
+  /* It floats over the workspace, so it keeps a shadow where `Panel` has none. */
+  box-shadow: var(--elevation-4);
+  color: var(--card-foreground);
+  font-size: var(--chat-font-size);
+  user-select: none;
+}
+
+/* ──────────────────────────────────────────────────────────
+   Header
+   ────────────────────────────────────────────────────────── */
+
+.chat-panel .chat-header {
+  display: flex;
+  min-height: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  /* A tint of the brand rather than a slab of it: the old header was a 4.6rem
+     sky→teal gradient, which made it the loudest thing on screen. */
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.chat-panel .chat-header-left {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.chat-panel .chat-header-left > .fa-comment {
+  color: var(--tone-brand-contrast);
+  font-size: 0.9rem;
+}
+
+.chat-panel .chat-title {
+  overflow: hidden;
+  color: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-panel .chat-close-btn {
+  display: inline-flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--chat-radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.chat-panel .chat-close-btn:hover {
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  color: var(--foreground);
+}
+
+.chat-panel .chat-close-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.chat-panel .chat-close-cross {
+  display: block;
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* ──────────────────────────────────────────────────────────
+   Transcript
+   ────────────────────────────────────────────────────────── */
+
+.chat-panel .chat-messages {
+  display: flex;
+  overflow-y: auto;
+  flex: 1;
+  flex-direction: column;
+  padding: 0.875rem;
+  gap: 0.625rem;
+  /* Flat. The old background stacked a radial highlight on a sky gradient. */
+  background: var(--background);
+}
+
+.chat-panel .chat-messages::-webkit-scrollbar {
+  width: 6px;
+}
+
+.chat-panel .chat-messages::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+
+.chat-panel .chat-entry {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.chat-panel .chat-message {
+  display: flex;
+  width: fit-content;
+  max-width: 88%;
+}
+
+.chat-panel .chat-message-user {
+  align-self: flex-end;
+}
+
+.chat-panel .chat-message-bot {
+  align-self: flex-start;
+}
+
+/*
+ * Messages that sit after the restored version. They stay in the transcript
+ * for reference but no longer reach the agent, so they read as inactive.
+ */
+.chat-panel .chat-entry-orphaned {
+  opacity: 0.5;
+}
+
+.chat-panel .chat-entry-orphaned:hover {
+  opacity: 0.8;
+}
+
+/* ── Bubbles ───────────────────────────────────────────── */
+
+.chat-panel .chat-bubble {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--chat-bubble-radius);
+  font-size: var(--chat-font-size);
+  font-weight: 400;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.chat-panel .chat-message-bot .chat-bubble {
+  border-color: var(--border);
+  border-bottom-left-radius: var(--chat-bubble-tail);
+  background: var(--muted);
+  color: var(--card-foreground);
+}
+
+.chat-panel .chat-message-user .chat-bubble {
+  border-color: transparent;
+  border-bottom-right-radius: var(--chat-bubble-tail);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.chat-panel .chat-bubble p {
+  margin: 0;
+  font-family: inherit;
+  tab-size: 4;
+  white-space: pre-wrap;
+}
+
+.chat-panel .chat-time {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  text-align: right;
+}
+
+.chat-panel .chat-message-user .chat-time {
+  color: color-mix(in oklab, var(--primary-foreground) 70%, transparent);
+}
+
+/* ── System notices (restore, undo, failures) ──────────── */
+
+.chat-panel .chat-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.chat-panel .chat-notice > .fa {
+  flex: 0 0 auto;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+}
+
+.chat-panel .chat-notice-success > .fa { color: var(--tone-success-contrast); }
+.chat-panel .chat-notice-warning > .fa { color: var(--tone-warning-contrast); }
+.chat-panel .chat-notice-info > .fa { color: var(--tone-info-contrast); }
+
+/* ──────────────────────────────────────────────────────────
+   Markdown inside bot bubbles
+   ────────────────────────────────────────────────────────── */
+
+.chat-panel .chat-markdown {
+  font-size: var(--chat-font-size);
+  line-height: 1.55;
+}
+
+.chat-panel .chat-markdown p {
+  margin: 0 0 0.45rem;
+  white-space: pre-wrap;
+}
+
+.chat-panel .chat-markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.chat-panel .chat-markdown h1,
+.chat-panel .chat-markdown h2,
+.chat-panel .chat-markdown h3,
+.chat-panel .chat-markdown h4,
+.chat-panel .chat-markdown h5,
+.chat-panel .chat-markdown h6 {
+  /* The old file flattened every heading to 400, then set the panel's own
+     chrome to 900 — hierarchy exactly backwards. 600 is the app's heading
+     weight, and the sizes below stay close to body text so a reply with
+     headings still reads as a chat message. */
+  margin: 0.6rem 0 0.3rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.chat-panel .chat-markdown h1:first-child,
+.chat-panel .chat-markdown h2:first-child,
+.chat-panel .chat-markdown h3:first-child {
+  margin-top: 0;
+}
+
+.chat-panel .chat-markdown h1 { font-size: 1rem; }
+.chat-panel .chat-markdown h2 { font-size: 0.9375rem; }
+.chat-panel .chat-markdown h3,
+.chat-panel .chat-markdown h4,
+.chat-panel .chat-markdown h5,
+.chat-panel .chat-markdown h6 { font-size: var(--chat-font-size); }
+
+.chat-panel .chat-markdown ul,
+.chat-panel .chat-markdown ol {
+  margin: 0.3rem 0;
+  padding-left: 1.2rem;
+}
+
+.chat-panel .chat-markdown li {
+  margin-bottom: 0.2rem;
+}
+
+.chat-panel .chat-markdown strong {
+  font-weight: 600;
+}
+
+.chat-panel .chat-markdown a {
+  color: var(--tone-brand-contrast);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/*
+ * Inline code only — `code` sitting in running text.
+ *
+ * `:not(pre *)` matters: a fenced block is a `<code>` inside a `<pre>`, so
+ * without it this tint paints over the code card's own `--muted` surface, and
+ * the result reads as a selection highlight sitting on the card rather than as
+ * the card's background.
+ */
+.chat-panel .chat-markdown code:not(pre *) {
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.3rem;
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: 0.8125rem;
+}
+
+/* Belt and braces: whatever renders a block, its code carries no surface. */
+.chat-panel .chat-markdown pre code,
+.chat-panel .chat-code-card pre code {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.chat-panel .chat-markdown blockquote {
+  margin: 0.35rem 0;
+  padding-left: 0.65rem;
+  border-left: 2px solid var(--border);
+  color: var(--muted-foreground);
+}
+
+/* ──────────────────────────────────────────────────────────
+   Code card
+   ────────────────────────────────────────────────────────── */
+
+.chat-panel .chat-code-card {
+  overflow: hidden;
+  margin: 0.6rem 0 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--chat-radius-sm);
+  background: var(--muted);
+}
+
+.chat-panel .chat-code-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.4rem 0.35rem 0.6rem;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.chat-panel .chat-code-card-header > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.chat-panel .chat-code-card-header .fa-code {
+  font-size: 0.8rem;
+}
+
+/* Matches the design system's `Button` at size `xs`, variant `outline`. */
+.chat-panel .chat-code-copy-btn {
+  display: inline-flex;
+  height: 1.5rem;
+  align-items: center;
+  padding: 0 0.5rem;
+  gap: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: var(--chat-radius-sm);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.chat-panel .chat-code-copy-btn:hover {
+  background: var(--muted);
+}
+
+.chat-panel .chat-code-copy-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.chat-panel .chat-code-card pre,
+.chat-panel .chat-markdown .chat-code-card pre {
+  max-width: 100%;
+  margin: 0;
+  overflow-x: hidden;
+  padding: 0.7rem 0.75rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-panel .chat-code-card code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  /* Was 700. Bold monospace at this size fills in and hurts legibility — the
+     syntax colours already carry the structure. */
+  font-weight: 400;
+}
+
+/*
+ * Syntax highlighting keeps its own palette, deliberately.
+ *
+ * These are the only literal colours in this file: everything else is a design
+ * system token. Code colours are not interface colours — they name Python
+ * constructs and match what the learner sees in the block categories, so they
+ * do not take the brand palette. Values below are the originals, unchanged.
+ */
+.chat-panel .python-comment { color: #159447; }
+.chat-panel .python-string,
+.chat-panel .python-list { color: #a347c8; }
+.chat-panel .python-number { color: #ee6a16; }
+.chat-panel .python-control,
+.chat-panel .python-logic,
+.chat-panel .python-import,
+.chat-panel .python-keyword { color: #7c22ce; }
+.chat-panel .python-builtin,
+.chat-panel .python-input-output,
+.chat-panel .python-time { color: #0753a6; }
+.chat-panel .python-operator,
+.chat-panel .python-variable { color: var(--foreground); }
+
+/* ──────────────────────────────────────────────────────────
+   Version controls
+   ────────────────────────────────────────────────────────── */
+
+.chat-panel .chat-version-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0.4rem 0 0.2rem;
+  gap: 0.4rem;
+}
+
+.chat-panel .version-badge {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid color-mix(in oklab, var(--tone-success) 35%, var(--border));
+  border-radius: var(--chat-radius-sm);
+  background: color-mix(in oklab, var(--tone-success) 10%, var(--card));
+  color: var(--tone-success-contrast);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chat-panel .version-badge-discarded {
+  border-color: color-mix(in oklab, var(--tone-danger) 30%, var(--border));
+  background: color-mix(in oklab, var(--tone-danger) 10%, var(--card));
+  color: var(--tone-danger-contrast);
+}
+
+.chat-panel .restore-btn,
+.chat-panel .reject-btn {
+  display: inline-flex;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.6rem;
+  gap: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: var(--chat-radius-sm);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chat-panel .restore-btn:hover,
+.chat-panel .reject-btn:hover {
+  background: var(--muted);
+}
+
+.chat-panel .restore-btn:active,
+.chat-panel .reject-btn:active {
+  transform: translateY(1px);
+}
+
+.chat-panel .restore-btn:focus-visible,
+.chat-panel .reject-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.chat-panel .reject-btn {
+  border-color: color-mix(in oklab, var(--tone-danger) 25%, var(--border));
+  color: var(--tone-danger-contrast);
+}
+
+.chat-panel .reject-btn:hover {
+  background: color-mix(in oklab, var(--tone-danger) 10%, var(--card));
+}
+
+/* ──────────────────────────────────────────────────────────
+   Composer
+   ────────────────────────────────────────────────────────── */
+
+.chat-panel .chat-input-area {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.625rem 0.75rem 0.75rem;
+  gap: 0.5rem;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+}
+
+.chat-panel .chat-input-shell {
+  display: flex;
+  box-sizing: border-box;
+  order: 1;
+  flex: 0 0 100%;
+  align-items: center;
+  min-height: 2.5rem;
+  border: 1px solid var(--input);
+  /* Was a 999px pill. A rounded rectangle is what every other field uses. */
+  border-radius: var(--chat-radius-sm);
+  background: var(--background);
+}
+
+.chat-panel .chat-input-shell:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.chat-panel .chat-input-sparkle {
+  padding-left: 0.6rem;
+  color: var(--muted-foreground);
+  /* Was 1.7rem of gold. Now a quiet glyph at the size of the text it sits by. */
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.chat-panel .chat-input {
+  box-sizing: border-box;
+  flex: 1;
+  width: auto;
+  height: 2.375rem;
+  min-height: 2.375rem;
+  max-height: 2.375rem;
+  padding: 0.5rem 0.65rem 0.5rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--chat-font-size);
+  font-weight: 400;
+  line-height: 1.4;
+  outline: none;
+  overflow-y: auto;
+  resize: none;
+  field-sizing: fixed;
+}
+
+.chat-panel .chat-input::placeholder {
+  color: var(--muted-foreground);
+  font-weight: 400;
+  opacity: 1;
+}
+
+/* ── Mode control ──────────────────────────────────────── */
+
+.chat-panel .chat-mode-control {
+  position: relative;
+  z-index: 2;
+  order: 2;
+  flex: 1 1 7.5rem;
+  min-width: 0;
+  max-width: 9rem;
+}
+
+/* The design system's `outline` button. Mode is signalled by the icon's colour
+   and the label, not by tinting the whole control gold or teal. */
+.chat-panel .chat-mode-trigger {
+  display: inline-flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--chat-control-height);
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.6rem;
+  gap: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--chat-radius-sm);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--chat-font-size);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.chat-panel .chat-mode-trigger:hover {
+  background: var(--muted);
+}
+
+.chat-panel .chat-mode-trigger:active {
+  transform: translateY(1px);
+}
+
+.chat-panel .chat-mode-trigger:focus-visible {
+  border-color: var(--ring);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.chat-panel .chat-mode-trigger-mark {
+  font-size: 0.8rem;
+}
+
+.chat-panel .chat-mode-trigger-agent {
+  border-color: color-mix(in oklab, var(--brand-gold) 45%, var(--border));
+}
+
+.chat-panel .chat-mode-trigger-ask {
+  border-color: color-mix(in oklab, var(--brand-teal) 40%, var(--border));
+}
+
+.chat-panel .chat-mode-trigger-agent .chat-mode-trigger-mark {
+  color: var(--tone-warning-contrast);
+}
+
+.chat-panel .chat-mode-trigger-ask .chat-mode-trigger-mark {
+  color: var(--tone-brand-contrast);
+}
+
+.chat-panel .chat-mode-trigger-chevron {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-size: 0.65rem;
+}
+
+.chat-panel .chat-mode-popup {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 20;
+  width: min(18rem, calc(100vw - 2rem));
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--chat-radius);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--elevation-3);
+}
+
+.chat-panel .chat-mode-popup-title {
+  margin: 0 0 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.chat-panel .chat-mode-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+/* The illustrations stay — they are the clearest part of this control, and the
+   point of keeping some warmth. The card around them is now an ordinary one. */
+.chat-panel .chat-mode-choice {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  padding: 0.5rem;
+  gap: 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: var(--chat-radius-sm);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/*
+ * Create is gold, Ask is teal — the same pairing the trigger icon uses, so the
+ * two controls teach the same colour. Held at a 10% tint over the card: enough
+ * to tell them apart at a glance, not enough to turn the popup into a poster.
+ */
+.chat-panel .chat-mode-choice-create {
+  border-color: color-mix(in oklab, var(--brand-gold) 45%, var(--border));
+  background: color-mix(in oklab, var(--brand-gold) 10%, var(--card));
+}
+
+.chat-panel .chat-mode-choice-ask {
+  border-color: color-mix(in oklab, var(--brand-teal) 40%, var(--border));
+  background: color-mix(in oklab, var(--brand-teal) 10%, var(--card));
+}
+
+.chat-panel .chat-mode-choice-create:hover {
+  border-color: color-mix(in oklab, var(--brand-gold) 70%, var(--border));
+  background: color-mix(in oklab, var(--brand-gold) 18%, var(--card));
+}
+
+.chat-panel .chat-mode-choice-ask:hover {
+  border-color: color-mix(in oklab, var(--brand-teal) 65%, var(--border));
+  background: color-mix(in oklab, var(--brand-teal) 18%, var(--card));
+}
+
+/* Marks the mode already in force, so the popup opens showing where you are. */
+.chat-panel .chat-mode-choice.is-selected {
+  box-shadow: inset 0 0 0 1px var(--foreground);
+}
+
+.chat-panel .chat-mode-choice:focus-visible {
+  border-color: var(--ring);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.chat-panel .chat-mode-choice-image {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.chat-panel .chat-mode-choice > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.chat-panel .chat-mode-choice strong {
+  font-size: var(--chat-font-size);
+  font-weight: 600;
+}
+
+.chat-panel .chat-mode-choice small {
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+/* ── Send ──────────────────────────────────────────────── */
+
+/* The design system's `Button`, default variant: flat primary, no stacked
+   shadow, a 1px press. */
+.chat-panel .chat-send-btn {
+  display: inline-flex;
+  order: 3;
+  height: var(--chat-control-height);
+  min-width: 4.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0 0.75rem;
+  gap: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: var(--chat-radius-sm);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font: inherit;
+  font-size: var(--chat-font-size);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.chat-panel .chat-send-btn:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--primary) 80%, var(--background));
+}
+
+.chat-panel .chat-send-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.chat-panel .chat-send-btn:focus-visible {
+  border-color: var(--ring);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.chat-panel .chat-send-btn:disabled {
+  background: var(--primary);
+  cursor: not-allowed;
+  /* The app disables controls by fading them, not by repainting them grey. */
+  opacity: 0.5;
+}
+
+.chat-panel .chat-send-btn .fa-paper-plane {
+  font-size: 0.8rem;
+}
+
+/* ──────────────────────────────────────────────────────────
+   Resize handle
+   ────────────────────────────────────────────────────────── */
+
+.chat-panel .chat-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+}
+
+.chat-panel .chat-resize-handle::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid color-mix(in oklab, var(--foreground) 25%, transparent);
+  border-bottom: 2px solid color-mix(in oklab, var(--foreground) 25%, transparent);
+}
+
+/* ──────────────────────────────────────────────────────────
+   Dark mode
+
+   Short, because everything above is a token. Only the places that need a
+   different *relationship* between surfaces are restated.
+   ────────────────────────────────────────────────────────── */
+
+html.dark .chat-panel .chat-messages {
+  background: var(--card);
+}
+
+html.dark .chat-panel .chat-message-bot .chat-bubble {
+  border-color: var(--border);
+  background: var(--accent);
+}
+
+html.dark .chat-panel .chat-input-shell,
+html.dark .chat-panel .chat-mode-trigger,
+html.dark .chat-panel .chat-code-copy-btn,
+html.dark .chat-panel .restore-btn,
+html.dark .chat-panel .reject-btn {
+  background: color-mix(in oklab, var(--foreground) 6%, var(--card));
+}
+
+html.dark .chat-panel .chat-code-card-header {
+  background: color-mix(in oklab, var(--foreground) 5%, var(--card));
+}
+
+/*
+ * Lightened for the dark card — the light-mode values above are chosen against
+ * white and several of them (the deep purple especially) go unreadable on a
+ * dark surface. Same hues, raised in luminance; nothing new is introduced.
+ */
+html.dark .chat-panel .python-comment { color: #5ec98a; }
+html.dark .chat-panel .python-string,
+html.dark .chat-panel .python-list { color: #d49bea; }
+html.dark .chat-panel .python-number { color: #f0a06a; }
+html.dark .chat-panel .python-control,
+html.dark .chat-panel .python-logic,
+html.dark .chat-panel .python-import,
+html.dark .chat-panel .python-keyword { color: #c09bf0; }
+html.dark .chat-panel .python-builtin,
+html.dark .chat-panel .python-input-output,
+html.dark .chat-panel .python-time { color: #7cc0f0; }
+
+/* ==========================================================
    Unfolding out of the avatar
 
    transform-origin is set inline from the anchor placement, so these
@@ -12,436 +906,6 @@
 .chat-panel.is-folding {
   animation: chat-fold 0.19s ease-in forwards;
   pointer-events: none;
-}
-
-/* A cheerful, readable identity for the junior assistant. */
-.chat-panel .chat-header {
-  color: #022f49;
-  background: linear-gradient(135deg, #54afe7 0%, #219cbc 100%);
-  border-bottom: 2px solid #125f75;
-}
-
-.chat-panel .chat-header-left {
-  gap: 0.45rem;
-}
-
-.chat-panel .chat-title {
-  color: #022f49;
-  font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-}
-
-.chat-panel .chat-close-btn {
-  color: #022f49;
-  font-weight: 800;
-}
-
-.chat-panel .chat-close-btn:hover {
-  background-color: rgb(2 47 73 / 14%);
-}
-
-.chat-panel .chat-close-cross {
-  display: block;
-  font-family: Arial, sans-serif;
-  font-size: 1.65rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-/* Keep message alignment intact when version controls wrap an entry. */
-.chat-panel .chat-entry {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.chat-panel .chat-message {
-  width: fit-content;
-  max-width: 86%;
-}
-
-.chat-panel .chat-message-user {
-  align-self: flex-end;
-}
-
-.chat-panel .chat-message-bot {
-  align-self: flex-start;
-}
-
-.chat-panel .chat-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-
-.chat-panel .chat-notice > .fa {
-  flex: 0 0 auto;
-  margin-top: 0.25rem;
-  font-size: 1rem;
-}
-
-.chat-panel .chat-notice-success > .fa { color: var(--tone-success-contrast); }
-.chat-panel .chat-notice-warning > .fa { color: var(--tone-warning-contrast); }
-.chat-panel .chat-notice-info > .fa { color: var(--tone-info-contrast); }
-
-
-.chat-panel .chat-message-user .chat-bubble {
-  color: #ffffff;
-  background: linear-gradient(135deg, #075985, #0e7490);
-  border: 1px solid #155e75;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 20%);
-}
-
-.chat-panel .chat-input-area {
-  background: #ffffff;
-  border-top: 1px solid #cbd5e1;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.chat-panel .chat-input,
-.chat-panel .chat-mode-dropdown {
-  color: #0f172a;
-  background: #ffffff;
-  border: 1px solid #94a3b8;
-  box-shadow: inset 0 1px 2px rgb(15 23 42 / 8%);
-}
-
-.chat-panel .chat-input {
-  order: 1;
-  flex: 0 0 100%;
-  width: 100%;
-  height: 2.75rem;
-  min-height: 2.75rem;
-  max-height: 2.75rem;
-  box-sizing: border-box;
-  field-sizing: fixed;
-}
-
-.chat-panel .chat-mode-dropdown {
-  order: 2;
-}
-
-.chat-panel .chat-mode-picker {
-  display: flex;
-  align-items: center;
-  order: 2;
-  min-width: 10.8rem;
-  min-height: 2.9rem;
-  border: 2px solid var(--border);
-  border-radius: 0.9rem;
-  background: var(--card);
-  box-shadow: 0 2px 0 var(--border);
-}
-
-.chat-panel .chat-mode-icon {
-  padding-left: 0.75rem;
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-.chat-panel .chat-mode-picker .chat-mode-dropdown {
-  min-width: 0;
-  flex: 1;
-  height: 2.65rem;
-  padding: 0.35rem 0.15rem 0.35rem 0.5rem;
-  color: var(--foreground);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  font-size: 0.9rem;
-  font-weight: 800;
-  appearance: none;
-  cursor: pointer;
-}
-
-.chat-panel .chat-mode-picker .chat-mode-dropdown:focus {
-  outline: none;
-  box-shadow: none;
-}
-
-.chat-panel .chat-mode-chevron {
-  padding: 0 0.7rem 0 0.25rem;
-  color: var(--tone-info-contrast);
-  font-size: 0.75rem;
-  pointer-events: none;
-}
-
-html.dark .chat-panel .chat-mode-picker {
-  background: color-mix(in oklab, var(--primary) 18%, var(--card));
-}
-
-.chat-panel .chat-mode-switch {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  flex: 1 1 8rem;
-  order: 2;
-  min-width: 0;
-  max-width: 9.5rem;
-  min-height: 2.8rem;
-  overflow: hidden;
-  border: 2px solid var(--brand-sky);
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--brand-sky) 12%, var(--card));
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--brand-sky) 55%, var(--border));
-}
-
-.chat-panel .chat-mode-option {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2rem;
-  min-width: 0;
-  padding: 0.35rem 0.3rem;
-  color: var(--muted-foreground);
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 0.76rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.chat-panel .chat-mode-option + .chat-mode-option {
-  border-left: 1px solid color-mix(in oklab, var(--brand-sky) 45%, var(--border));
-}
-
-.chat-panel .chat-mode-option.is-selected {
-  color: var(--primary-foreground);
-  background: var(--primary);
-}
-
-.chat-panel .chat-mode-option:not(.is-selected):hover {
-  color: var(--foreground);
-  background: color-mix(in oklab, var(--brand-sky) 18%, transparent);
-}
-
-.chat-panel .chat-mode-option:focus-visible {
-  position: relative;
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-
-html.dark .chat-panel .chat-mode-switch {
-  background: color-mix(in oklab, var(--primary) 18%, var(--card));
-}
-
-.chat-panel .chat-mode-control {
-  position: relative;
-  z-index: 2;
-  flex: 1 1 7.5rem;
-  order: 2;
-  min-width: 0;
-  max-width: 9rem;
-}
-
-.chat-panel .chat-mode-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  width: 100%;
-  min-height: 2.8rem;
-  padding: 0.35rem 0.6rem;
-  color: var(--foreground);
-  border: 2px solid var(--brand-sky);
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--brand-sky) 12%, var(--card));
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--brand-sky) 55%, var(--border));
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.chat-panel .chat-mode-trigger-agent {
-  border-color: color-mix(in oklab, var(--brand-gold) 65%, var(--border));
-  background: color-mix(in oklab, var(--brand-gold) 13%, var(--card));
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--brand-gold) 55%, var(--border));
-}
-
-.chat-panel .chat-mode-trigger-ask {
-  border-color: color-mix(in oklab, var(--brand-teal) 55%, var(--border));
-  background: color-mix(in oklab, var(--brand-teal) 12%, var(--card));
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--brand-teal) 50%, var(--border));
-}
-
-.chat-panel .chat-mode-trigger-agent:hover {
-  background: color-mix(in oklab, var(--brand-gold) 22%, var(--card));
-}
-
-.chat-panel .chat-mode-trigger-ask:hover {
-  background: color-mix(in oklab, var(--brand-teal) 22%, var(--card));
-}
-
-.chat-panel .chat-mode-trigger:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.chat-panel .chat-mode-trigger-mark {
-  color: var(--foreground);
-  font-size: 1rem;
-}
-
-.chat-panel .chat-mode-trigger-chevron {
-  color: var(--muted-foreground);
-  font-size: 0.7rem;
-}
-
-.chat-panel .chat-mode-popup {
-  position: absolute;
-  bottom: calc(100% + 0.65rem);
-  left: 0;
-  z-index: 20;
-  width: min(19rem, calc(100vw - 2rem));
-  padding: 0.6rem;
-  border: 2px solid color-mix(in oklab, var(--brand-sky) 60%, var(--border));
-  border-radius: 1rem;
-  background: var(--card);
-  box-shadow: var(--elevation-4);
-}
-
-.chat-panel .chat-mode-popup-title {
-  margin: 0 0 0.5rem;
-  color: var(--foreground);
-  font-size: 0.85rem;
-  font-weight: 900;
-  text-align: center;
-}
-
-.chat-panel .chat-mode-popup-title span {
-  color: var(--brand-gold);
-}
-
-.chat-panel .chat-mode-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-.chat-panel .chat-mode-choice {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-width: 0;
-  min-height: 5.2rem;
-  padding: 0.5rem;
-  color: var(--foreground);
-  border: 1px solid var(--border);
-  border-radius: 0.85rem;
-  background: var(--accent);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.chat-panel .chat-mode-choice:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--elevation-2);
-}
-
-.chat-panel .chat-mode-choice-create {
-  border-color: color-mix(in oklab, var(--brand-gold) 65%, var(--border));
-  background: color-mix(in oklab, var(--brand-gold) 13%, var(--card));
-}
-
-.chat-panel .chat-mode-choice-ask {
-  border-color: color-mix(in oklab, var(--brand-teal) 55%, var(--border));
-  background: color-mix(in oklab, var(--brand-teal) 12%, var(--card));
-}
-
-.chat-panel .chat-mode-choice-image {
-  flex: 0 0 auto;
-  width: 3.8rem;
-  height: 3.8rem;
-  object-fit: contain;
-}
-
-.chat-panel .chat-mode-choice > span:last-child {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.12rem;
-}
-
-.chat-panel .chat-mode-choice strong {
-  font-size: 0.95rem;
-}
-
-.chat-panel .chat-mode-choice small {
-  color: var(--muted-foreground);
-  font-size: 0.66rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-html.dark .chat-panel .chat-mode-popup {
-  background: var(--card);
-}
-
-.chat-panel .chat-input::placeholder {
-  color: #64748b;
-  opacity: 1;
-}
-
-.chat-panel .chat-input:focus,
-.chat-panel .chat-mode-dropdown:focus {
-  border-color: #0284c7;
-  box-shadow: 0 0 0 3px rgb(14 165 233 / 25%);
-}
-
-.chat-panel .chat-send-btn {
-  order: 3;
-  margin-left: auto;
-  width: auto;
-  min-width: 5.25rem;
-  height: 2.75rem;
-  padding: 0 0.85rem;
-  gap: 0.35rem;
-  border: 2px solid #125f75;
-  border-radius: 999px;
-  color: #ffffff;
-  background: #219cbc;
-  font-size: 0.9rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  box-shadow: 0 2px 0 #125f75;
-}
-
-.chat-panel .chat-send-btn:hover:not(:disabled) {
-  background: #125f75;
-  transform: translateY(-1px);
-}
-
-.chat-panel .chat-send-btn:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: none;
-}
-
-.chat-panel .chat-send-btn:disabled {
-  color: #e2e8f0;
-  background: #94a3b8;
-  border-color: #64748b;
-  box-shadow: none;
-}
-
-html.dark .chat-panel .chat-input-area {
-  background: #0f172a;
-  border-top-color: #334155;
-}
-
-html.dark .chat-panel .chat-input,
-html.dark .chat-panel .chat-mode-dropdown {
-  color: #f8fafc;
-  background: #1e293b;
-  border-color: #64748b;
-}
-
-html.dark .chat-panel .chat-input::placeholder {
-  color: #cbd5e1;
 }
 
 @keyframes chat-unfold {
@@ -476,523 +940,25 @@ html.dark .chat-panel .chat-input::placeholder {
   }
 }
 
-/*
- * Below 480px globals.css pins the panel to the bottom of the screen, so the
- * anchor-derived origin no longer points anywhere near the avatar.
- */
+/* ──────────────────────────────────────────────────────────
+   Narrow viewports
+
+   The panel is pinned to the bottom of the screen here, so the anchor-derived
+   transform origin no longer points anywhere near the avatar.
+   ────────────────────────────────────────────────────────── */
+
 @media screen and (max-width: 480px) {
   .chat-panel {
+    top: auto !important;
+    right: 0.5rem !important;
+    bottom: 0.5rem !important;
+    left: 0.5rem !important;
+    width: auto !important;
+    height: 60vh !important;
     transform-origin: bottom center !important;
   }
-}
 
-.chat-version-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 0 12px;
-  animation: slideUp 0.3s ease-out;
-}
-
-/* Marks the generation currently applied to the workspace. */
-.version-badge {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 6px;
-  color: #2ea878;
-  background: rgba(69, 189, 152, 0.14);
-  border: 1px solid rgba(69, 189, 152, 0.35);
-  white-space: nowrap;
-}
-
-.version-badge-discarded {
-  color: #d63450;
-  background: rgba(239, 71, 111, 0.12);
-  border-color: rgba(239, 71, 111, 0.3);
-}
-
-/* Older generations stay restorable for as long as the conversation lives. */
-.restore-btn {
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  color: #3f6fd8;
-  background: rgba(63, 111, 216, 0.1);
-  border: 1px solid rgba(63, 111, 216, 0.4);
-}
-
-.restore-btn:hover {
-  background: rgba(63, 111, 216, 0.2);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(63, 111, 216, 0.25);
-}
-
-.restore-btn:active {
-  transform: translateY(0);
-}
-
-/*
- * Messages that sit after the restored version. They stay in the transcript
- * for reference but no longer reach the agent, so they read as inactive.
- */
-.chat-entry-orphaned {
-  opacity: 0.45;
-  filter: grayscale(0.35);
-  transition: opacity 0.2s ease;
-}
-
-.chat-entry-orphaned:hover {
-  opacity: 0.75;
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  .chat-panel .chat-resize-handle {
+    display: none;
   }
 }
-
-.accept-btn,
-.reject-btn {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 100px;
-  justify-content: center;
-}
-
-.accept-btn {
-  background: #219cbc;
-  color: white;
-  border: 1px solid #125f75;
-}
-
-.accept-btn:hover {
-  background: #125f75;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgb(33 156 188 / 30%);
-}
-
-.accept-btn:active {
-  transform: translateY(0);
-}
-
-.reject-btn {
-  background: #022f49;
-  color: white;
-  border: 1px solid #022f49;
-}
-
-.reject-btn:hover {
-  background: #1f2022;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgb(2 47 73 / 30%);
-}
-
-.reject-btn:active {
-  transform: translateY(0);
-}
-
-/* Obo Junior conversation card: soft, playful and easy to scan. */
-.chat-panel {
-  overflow: hidden;
-  border: 2px solid color-mix(in oklab, var(--brand-sky) 60%, var(--border));
-  border-radius: 1.75rem;
-  background: var(--card);
-  box-shadow: var(--elevation-4);
-}
-
-.chat-panel .chat-header {
-  min-height: 4.6rem;
-  padding: 0.75rem 1.25rem;
-  color: var(--foreground);
-  background: linear-gradient(135deg, var(--brand-sky) 0%, var(--brand-teal) 100%);
-  border-bottom: 3px solid var(--tone-brand-contrast);
-  box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--card) 45%, transparent);
-}
-
-.chat-panel .chat-title {
-  color: var(--foreground);
-  font-size: 1.55rem;
-  font-weight: 900;
-  letter-spacing: 0.015em;
-  text-shadow: 0 1px 0 color-mix(in oklab, var(--card) 45%, transparent);
-}
-
-.chat-panel .chat-header-left > .fa-comment {
-  color: var(--brand-gold);
-  font-size: 1.35rem;
-  text-shadow: 0 1px 0 var(--tone-warning-contrast);
-}
-
-.chat-panel .chat-close-btn {
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid color-mix(in oklab, var(--foreground) 22%, transparent);
-  border-radius: 50%;
-  color: var(--foreground);
-  background: color-mix(in oklab, var(--card) 30%, transparent);
-}
-
-.chat-panel .chat-messages {
-  padding: 1rem;
-  gap: 0.8rem;
-  background:
-    radial-gradient(circle at 10% 0%, color-mix(in oklab, var(--card) 90%, transparent) 0 2.3rem, transparent 2.4rem),
-    linear-gradient(180deg, color-mix(in oklab, var(--brand-sky) 15%, var(--background)) 0%, var(--background) 100%);
-}
-
-.chat-panel .chat-message {
-  max-width: 90%;
-}
-
-.chat-panel .chat-bubble {
-  padding: 0.8rem 0.95rem;
-  border: 2px solid color-mix(in oklab, var(--brand-sky) 45%, var(--border));
-  border-radius: 1.35rem;
-  font-size: 0.95rem;
-  font-weight: 400;
-  line-height: 1.48;
-  box-shadow: var(--elevation-2);
-}
-
-.chat-panel .chat-markdown strong,
-.chat-panel .chat-markdown h1,
-.chat-panel .chat-markdown h2,
-.chat-panel .chat-markdown h3,
-.chat-panel .chat-markdown h4,
-.chat-panel .chat-markdown h5,
-.chat-panel .chat-markdown h6 {
-  font-weight: 400;
-}
-
-.chat-panel .chat-message-bot .chat-bubble {
-  color: var(--card-foreground);
-  background: linear-gradient(135deg, var(--card) 0%, var(--accent) 100%);
-  border-bottom-left-radius: 0.35rem;
-}
-
-.chat-panel .chat-message-user .chat-bubble {
-  color: var(--primary-foreground);
-  background: linear-gradient(135deg, var(--brand-sky) 0%, var(--primary) 100%);
-  border-color: var(--tone-brand-contrast);
-  border-bottom-right-radius: 0.35rem;
-}
-
-.chat-panel .chat-time {
-  color: var(--muted-foreground);
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
-.chat-panel .chat-message-user .chat-time {
-  color: color-mix(in oklab, var(--primary-foreground) 75%, transparent);
-}
-
-.chat-panel .chat-markdown pre {
-  border: 2px solid color-mix(in oklab, var(--brand-sky) 50%, var(--border));
-  border-radius: 0.85rem;
-  background: var(--accent);
-  box-shadow: inset 0 1px 2px color-mix(in oklab, var(--foreground) 8%, transparent);
-}
-
-.chat-panel .chat-input-area {
-  gap: 0.7rem;
-  padding: 0.9rem 1rem 1rem;
-  border-top: 2px solid color-mix(in oklab, var(--brand-sky) 35%, var(--border));
-  background: var(--card);
-}
-
-.chat-panel .chat-input-shell {
-  display: flex;
-  align-items: center;
-  order: 1;
-  flex: 0 0 100%;
-  box-sizing: border-box;
-  min-height: 3.45rem;
-  border: 2px solid var(--brand-sky);
-  border-radius: 999px;
-  background: var(--card);
-  box-shadow: inset 0 1px 3px color-mix(in oklab, var(--foreground) 8%, transparent);
-}
-
-.chat-panel .chat-input-sparkle {
-  padding-left: 1rem;
-  color: var(--brand-gold);
-  font-size: 1.7rem;
-  line-height: 1;
-}
-
-.chat-panel .chat-input {
-  flex: 1;
-  width: auto;
-  height: 3.1rem;
-  min-height: 3.1rem;
-  max-height: 3.1rem;
-  padding: 0.72rem 0.8rem 0.72rem 0.7rem;
-  color: var(--foreground);
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.chat-panel .chat-input:focus {
-  border: 0;
-  box-shadow: none;
-}
-
-.chat-panel .chat-input-shell:focus-within {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 25%, transparent);
-}
-
-.chat-panel .chat-input::placeholder {
-  color: var(--muted-foreground);
-  font-weight: 600;
-}
-
-.chat-panel .chat-mode-dropdown {
-  min-width: 7.6rem;
-  min-height: 2.9rem;
-  padding: 0.4rem 0.7rem;
-  color: var(--foreground);
-  border: 2px solid var(--brand-sky);
-  border-radius: 0.9rem;
-  background: var(--card);
-  font-size: 0.9rem;
-  font-weight: 800;
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--brand-sky) 55%, var(--border));
-}
-
-.chat-panel .chat-send-btn {
-  min-width: 5.6rem;
-  min-height: 2.9rem;
-  border-color: var(--tone-brand-contrast);
-  background: linear-gradient(135deg, var(--brand-sky) 0%, var(--primary) 100%);
-  box-shadow: 0 3px 0 var(--tone-brand-contrast), var(--elevation-2);
-}
-
-.chat-panel .chat-send-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--brand-sky) 0%, var(--tone-brand-contrast) 100%);
-}
-
-.chat-panel .chat-version-actions {
-  padding: 0.2rem 0 0.45rem;
-}
-
-.chat-panel .version-badge {
-  color: var(--tone-success-contrast);
-  border-color: color-mix(in oklab, var(--tone-success) 45%, var(--border));
-  background: color-mix(in oklab, var(--tone-success) 12%, var(--card));
-}
-
-.chat-panel .restore-btn,
-.chat-panel .accept-btn {
-  color: var(--primary-foreground);
-  border-color: var(--tone-brand-contrast);
-  background: var(--primary);
-}
-
-.chat-panel .reject-btn {
-  color: var(--tone-danger-contrast);
-  border-color: color-mix(in oklab, var(--tone-danger) 35%, var(--border));
-  background: color-mix(in oklab, var(--tone-danger) 12%, var(--card));
-  box-shadow: none;
-}
-
-.chat-panel .reject-btn:hover {
-  color: var(--tone-danger-contrast);
-  background: color-mix(in oklab, var(--tone-danger) 20%, var(--card));
-  box-shadow: var(--elevation-1);
-}
-
-html.dark .chat-panel {
-  background: var(--card);
-  border-color: var(--primary);
-}
-
-html.dark .chat-panel .chat-messages {
-  background: linear-gradient(180deg, color-mix(in oklab, var(--primary) 18%, var(--background)) 0%, var(--background) 100%);
-}
-
-html.dark .chat-panel .chat-message-bot .chat-bubble,
-html.dark .chat-panel .chat-input-area,
-html.dark .chat-panel .chat-input-shell,
-html.dark .chat-panel .chat-mode-dropdown {
-  color: var(--card-foreground);
-  background: var(--accent);
-  border-color: var(--border);
-}
-
-html.dark .chat-panel .chat-input {
-  color: var(--foreground);
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-
-/* Python snippets get a friendly, readable lesson-card treatment. */
-.chat-panel .chat-code-card {
-  overflow: hidden;
-  margin: 0.7rem 0 0.2rem;
-  border: 2px solid color-mix(in oklab, var(--brand-sky) 50%, var(--border));
-  border-radius: 0.9rem;
-  background: var(--muted);
-  box-shadow: inset 0 1px 2px color-mix(in oklab, var(--foreground) 7%, transparent);
-}
-
-.chat-panel .chat-code-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-  padding: 0.45rem 0.6rem 0.45rem 0.75rem;
-  color: var(--tone-info-contrast);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--brand-sky) 20%, var(--card)) 0%, var(--muted) 100%);
-  border-bottom: 1px solid color-mix(in oklab, var(--brand-sky) 40%, var(--border));
-  font-weight: 900;
-}
-
-.chat-panel .chat-code-card-header > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.chat-panel .chat-code-card-header .fa-code {
-  font-size: 1.1rem;
-}
-
-.chat-panel .chat-code-copy-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.55rem;
-  color: var(--tone-info-contrast);
-  border: 1px solid color-mix(in oklab, var(--brand-sky) 55%, var(--border));
-  border-radius: 0.6rem;
-  background: var(--card);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: var(--elevation-1);
-}
-
-.chat-panel .chat-code-copy-btn:hover {
-  background: var(--accent);
-}
-
-.chat-panel .chat-code-card pre,
-.chat-panel .chat-markdown .chat-code-card pre {
-  margin: 0;
-  padding: 0.75rem 0.9rem;
-  max-width: 100%;
-  overflow-x: hidden;
-  color: var(--foreground);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  font-size: 0.93rem;
-  line-height: 1.48;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.chat-panel .chat-code-card code {
-  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
-  font-weight: 700;
-}
-
-.chat-panel .python-comment { color: #159447; }
-.chat-panel .python-string,
-.chat-panel .python-list { color: #a347c8; }
-.chat-panel .python-number { color: #ee6a16; }
-.chat-panel .python-control,
-.chat-panel .python-logic,
-.chat-panel .python-import,
-.chat-panel .python-keyword { color: #7c22ce; }
-.chat-panel .python-builtin,
-.chat-panel .python-input-output,
-.chat-panel .python-time { color: #0753a6; }
-.chat-panel .python-operator,
-.chat-panel .python-variable { color: var(--foreground); }
-
-html.dark .chat-panel .chat-code-card {
-  border-color: var(--border);
-  background: var(--accent);
-}
-
-html.dark .chat-panel .chat-code-card-header {
-  color: var(--tone-info-contrast);
-  background: color-mix(in oklab, var(--primary) 22%, var(--card));
-  border-bottom-color: var(--border);
-}
-
-html.dark .chat-panel .chat-code-copy-btn {
-  color: var(--tone-info-contrast);
-  border-color: var(--border);
-  background: var(--card);
-}
-
-html.dark .chat-panel .chat-code-card pre {
-  color: var(--foreground);
-}
-
-/* Keep the mode picker as one compact control at every panel width. */
-.chat-panel .chat-mode-picker {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: calc(100% - 6.25rem);
-  min-height: 2.8rem;
-  box-sizing: border-box;
-  overflow: hidden;
-  border-color: var(--brand-sky);
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklab, var(--brand-sky) 12%, var(--card));
-}
-
-.chat-panel .chat-mode-picker .chat-mode-dropdown,
-html.dark .chat-panel .chat-mode-picker .chat-mode-dropdown {
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  height: 2.7rem;
-  margin: 0;
-  padding: 0.35rem 0.1rem 0.35rem 0.45rem;
-  box-sizing: border-box;
-  color: var(--foreground);
-  border: 0 !important;
-  outline: 0;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.chat-panel .chat-mode-picker:focus-within {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 25%, transparent);
-}
-
-html.dark .chat-panel .chat-mode-picker {
-  background: color-mix(in oklab, var(--primary) 18%, var(--card));
-}
-

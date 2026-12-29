@@ -156,6 +156,7 @@ export function ChatPanel({
   const [isResizing, setIsResizing] = useState(false);
   const [selectedMode, setSelectedMode] = useState<"agent" | "ask">("agent");
   const [isModePickerOpen, setIsModePickerOpen] = useState(false);
+  const modeControlRef = useRef<HTMLDivElement>(null);
   const [reaction, setReaction] = useState<AvatarMood | null>(null);
   const resizeStartRef = useRef({ x: 0, y: 0, width: 0, height: 0 });
   const reactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -193,6 +194,38 @@ export function ChatPanel({
     setReaction(mood);
     reactionTimerRef.current = setTimeout(() => setReaction(null), holdMs);
   }, []);
+
+  /*
+   * Dismiss the mode popup on a press outside it, or on Escape.
+   *
+   * `pointerdown` rather than `click`: the panel's header starts a drag on
+   * pointerdown, so waiting for a click would leave the popup open over a panel
+   * the user is already moving. Capture phase, for the same reason — a child
+   * that stops propagation cannot strand it open.
+   *
+   * The trigger is inside the ref, so its own press is ignored here and left to
+   * the button's onClick, which toggles. Handling it twice would reopen it.
+   */
+  useEffect(() => {
+    if (!isModePickerOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && modeControlRef.current?.contains(target)) return;
+      setIsModePickerOpen(false);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsModePickerOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown, true);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isModePickerOpen]);
 
   // A momentary reaction wins; otherwise the pose tracks what is happening now.
   const mood: AvatarMood =
@@ -653,7 +686,7 @@ export function ChatPanel({
       >
         <div className="chat-header-left">
           <i className="fa fa-comment" aria-hidden="true" />
-          <span className="chat-title"><span aria-hidden="true">🌟</span> Obo Junior</span>
+          <span className="chat-title">Obo Junior</span>
         </div>
         <button
           className="chat-close-btn"
@@ -744,7 +777,7 @@ export function ChatPanel({
 
       {/* Input area */}
       <div className="chat-input-area">
-        <div className="chat-mode-control">
+        <div className="chat-mode-control" ref={modeControlRef}>
           <button
             type="button"
             className={`chat-mode-trigger chat-mode-trigger-${selectedMode}`}
@@ -761,11 +794,12 @@ export function ChatPanel({
           </button>
           {isModePickerOpen && (
             <div className="chat-mode-popup" role="dialog" aria-label="Choose an option">
-              <p className="chat-mode-popup-title"><span aria-hidden="true">✨</span> Choose an option <span aria-hidden="true">✨</span></p>
+              <p className="chat-mode-popup-title">Choose an option</p>
               <div className="chat-mode-options">
                 <button
                   type="button"
-                  className="chat-mode-choice chat-mode-choice-create"
+                  className={`chat-mode-choice chat-mode-choice-create${selectedMode === "agent" ? " is-selected" : ""}`}
+                  aria-pressed={selectedMode === "agent"}
                   onClick={() => {
                     setSelectedMode("agent");
                     setIsModePickerOpen(false);
@@ -776,7 +810,8 @@ export function ChatPanel({
                 </button>
                 <button
                   type="button"
-                  className="chat-mode-choice chat-mode-choice-ask"
+                  className={`chat-mode-choice chat-mode-choice-ask${selectedMode === "ask" ? " is-selected" : ""}`}
+                  aria-pressed={selectedMode === "ask"}
                   onClick={() => {
                     setSelectedMode("ask");
                     setIsModePickerOpen(false);
