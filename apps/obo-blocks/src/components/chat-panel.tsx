@@ -349,7 +349,15 @@ export function ChatPanel({
       //     ? "💡 Question Agent"
       //     : undefined;
 
-      const isCodeGeneration = agentKind === "code_generation" || agentKind === "code_completion";
+      // The server only ever reports "question" or "code_generation"; this is
+      // what decides whether the reply also becomes blocks.
+      const isCodeGeneration = agentKind === "code_generation";
+
+      if (isCodeGeneration && !data.pythonCode) {
+        // The reply still reads fine on its own, so the panel says nothing —
+        // but a code-gen turn that carried no code block is worth a log line.
+        console.warn("[chat] Code generation returned no extractable Python block");
+      }
 
       setMessages((prev) => [
         ...prev,
@@ -391,52 +399,74 @@ export function ChatPanel({
           setMessages((prev) => prev.filter((m) => m.id !== convertingId));
 
           if (jsonResult) {
-            // Check for converter-level error
-            try {
-              const parsed = JSON.parse(jsonResult);
-              if (parsed.error) {
-                console.error("[chat] Python → blocks conversion error:", parsed.error);
-                setMessages((prev) => [
-                  ...prev,
-                  {
-                    id: Date.now() + 4,
-                    text: BLOCKS_ERROR,
-                    sender: "bot",
-                    timestamp: new Date(),
-                    isSystemNote: true,
-                  },
-                ]);
-                react("reject", 1600);
-              } else if (onImportJson) {
-                const success = onImportJson(jsonResult);
-                const versionId = success
-                  ? pushVersion({
-                      id: Date.now() + 5,
-                      label: trimmed,
-                      json: jsonResult,
-                      parentJson,
-                      history: historyAfter,
-                      parentHistory,
-                    }).id
-                  : undefined;
+            // The converter reports a failure as JSON carrying an `error`
+            // field, and a workspace as JSON without one. A body that is not
+            // JSON at all is a failure too: JSON.parse used to throw straight
+            // past the message that tells the user, so the turn ended with the
+            // "Converting..." bubble gone and nothing in its place.
+            let converterError: string | null = null;
+            let workspaceJson: string | null = null;
 
-                setMessages((prev) => [
-                  ...prev,
-                  {
-                    id: Date.now() + 4,
-                    text: success
-                      ? "✓ Code imported as blocks in your workspace!"
-                      : BLOCKS_ERROR,
-                    sender: "bot",
-                    timestamp: new Date(),
-                    versionId,
-                    isSystemNote: !success,
-                    notice: success ? undefined : "warning",
-                  },
-                ]);
-                react(success ? "result" : "reject", success ? 2200 : 1600);
+            try {
+              const parsed: unknown = JSON.parse(jsonResult);
+              if (parsed && typeof parsed === "object" && "error" in parsed) {
+                converterError = String((parsed as { error: unknown }).error);
+              } else if (!onImportJson) {
+                // No importer wired up — the blocks have nowhere to go.
+                converterError = "onImportJson is not available";
+              } else {
+                workspaceJson = jsonResult;
               }
-            } catch { /* not an error object */ }
+            } catch {
+              converterError = "converter returned a body that is not JSON";
+            }
+
+            if (workspaceJson && onImportJson) {
+              const success = onImportJson(workspaceJson);
+              const versionId = success
+                ? pushVersion({
+                    id: Date.now() + 5,
+                    label: trimmed,
+                    json: workspaceJson,
+                    parentJson,
+                    history: historyAfter,
+                    parentHistory,
+                  }).id
+                : undefined;
+
+              if (!success) {
+                console.error("[chat] Importing the converted workspace failed");
+              }
+
+              setMessages((prev) => [
+                ...prev,
+                {
+                  id: Date.now() + 4,
+                  text: success
+                    ? "✓ Code imported as blocks in your workspace!"
+                    : BLOCKS_ERROR,
+                  sender: "bot",
+                  timestamp: new Date(),
+                  versionId,
+                  isSystemNote: !success,
+                  notice: success ? undefined : "warning",
+                },
+              ]);
+              react(success ? "result" : "reject", success ? 2200 : 1600);
+            } else {
+              console.error("[chat] Python → blocks conversion error:", converterError);
+              setMessages((prev) => [
+                ...prev,
+                {
+                  id: Date.now() + 4,
+                  text: BLOCKS_ERROR,
+                  sender: "bot",
+                  timestamp: new Date(),
+                  isSystemNote: true,
+                },
+              ]);
+              react("reject", 1600);
+            }
           } else {
             console.error("[chat] Python → blocks conversion returned no result");
             setMessages((prev) => [

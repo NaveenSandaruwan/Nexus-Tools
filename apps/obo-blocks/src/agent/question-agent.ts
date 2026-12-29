@@ -5,8 +5,9 @@
  * Grounded by the knowledge base so it never suggests unsupported features.
  */
 
-import { GoogleGenerativeAI, type ChatSession } from "@google/generative-ai";
+import { type ChatSession } from "@google/generative-ai";
 
+import { AGENT_TIMEOUT_MS, GEMINI_MODEL, getGenAI, requestOptions } from "./client";
 import { classifyError } from "./errors";
 import { KNOWLEDGE_BASE } from "./knowledge";
 
@@ -27,12 +28,6 @@ RULES:
 ${KNOWLEDGE_BASE}
 `;
 
-function getGenAI(): GoogleGenerativeAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY is not set.");
-  return new GoogleGenerativeAI(apiKey);
-}
-
 /**
  * Question Agent node — fills state.reply with an explanatory response.
  */
@@ -43,15 +38,17 @@ export async function runQuestionAgentNode(
   state.nodeStatuses["question_agent"] = "running";
 
   try {
-    const genAI = getGenAI();
-    const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
-      systemInstruction: SYSTEM_INSTRUCTION,
-      generationConfig: {
-        temperature: 0.4,
-        maxOutputTokens: 1024,
+    const model = getGenAI().getGenerativeModel(
+      {
+        model: GEMINI_MODEL,
+        systemInstruction: SYSTEM_INSTRUCTION,
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 1024,
+        },
       },
-    });
+      requestOptions(AGENT_TIMEOUT_MS)
+    );
 
     const chatSession: ChatSession = model.startChat({
       history: state.history.map((m) => ({
@@ -60,6 +57,7 @@ export async function runQuestionAgentNode(
       })),
     });
 
+    state.providerCalls += 1;
     const result = await chatSession.sendMessage(state.userMessage);
     state.reply = result.response.text();
     state.agentOutputs["question"] = state.reply;

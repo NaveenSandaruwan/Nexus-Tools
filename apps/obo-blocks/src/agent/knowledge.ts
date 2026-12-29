@@ -1,36 +1,36 @@
 /**
- * Knowledge Base Loader (server-only)
+ * Language Constraints (bundled)
  *
- * Reads knowledge.md once at module load time and exports it as a string.
- * Both the Question Agent and the Code Gen Agent inject this into their
- * system instructions so Gemini stays within the platform's capabilities.
+ * The agents are not given a catalogue of supported blocks — the model already
+ * knows MicroPython. What it does need is the list of patterns this platform
+ * cannot draw as blocks, and that list is the only guardrail in the prompt.
+ *
+ * It is held here as a module constant, not read from disk at runtime: a
+ * `readFileSync` of `language_constraints.md` resolves in `next dev` but not in
+ * a built app, where the file is never copied next to the compiled route. That
+ * failure is silent — the agents would keep answering, with no restrictions at
+ * all. `language_constraints.md` remains in this folder as the readable copy;
+ * edit both together.
  */
 
-import fs from "fs";
-import path from "path";
+export const KNOWLEDGE_BASE: string = `## ⚠️ IMPORTANT CONSTRAINTS
 
-function loadKnowledgeBase(): string {
-  const candidates = [
-    // When compiled: __dirname points to .next/server/...
-    path.join(process.cwd(), "src", "agent", "language_constraints.md"),
-    // Fallback: same directory as this file (ts-node / jest)
-    path.join(__dirname, "language_constraints.md"),
-  ];
+This is **not a general-purpose Python IDE**. The platform can only generate Python/MicroPython code from the specific blocks listed below.
 
-  for (const candidate of candidates) {
-    try {
-      const content = fs.readFileSync(candidate, "utf-8");
-      if (content.trim().length > 0) return content;
-    } catch {
-      // try next candidate
-    }
-  }
+**NEVER suggest code patterns that have no corresponding block**, such as:
+- \`import\` statements written by hand (only \`import machine\` and \`import time\` are auto-injected)
+- \`class\` definitions
+- \`try / except\` blocks
+- \`lambda\` expressions
+- \`with\` statements (context managers)
+- Dictionary or tuple literals
+- String slicing or formatting (\`f-strings\`, \`.format()\`, \`%\`)
+- Do not use comma separated items in \`print()\`
+- \`break\` / \`continue\` / \`pass\` statements
+- Do not use tuple unpacking or multiple assignments (e.g., \`a, b = 1, 2\`). Use separate variable assignment statements instead.
+- Multi-line string literals
+- File I/O (\`open()\`, \`read()\`, \`write()\`)
+- Any third-party library beyond \`machine\` and \`time\`
 
-  console.warn(
-    "[knowledge] Could not load language_constraints.md — agents will run without it."
-  );
-  return "";
-}
-
-/** The full contents of language_constraints.md, available to all agents */
-export const KNOWLEDGE_BASE: string = loadKnowledgeBase();
+If a user asks for something outside these blocks, **tell them clearly it is not supported** and suggest the closest block-based alternative.
+`;

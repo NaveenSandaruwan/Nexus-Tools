@@ -11,8 +11,9 @@
  * onConvertPython() → onImportJson() to draw the blocks automatically.
  */
 
-import { GoogleGenerativeAI, type ChatSession } from "@google/generative-ai";
+import { type ChatSession } from "@google/generative-ai";
 
+import { AGENT_TIMEOUT_MS, GEMINI_MODEL, getGenAI, requestOptions } from "./client";
 import { classifyError } from "./errors";
 import { KNOWLEDGE_BASE } from "./knowledge";
 
@@ -70,40 +71,63 @@ RESPONSE FORMAT:
 <optional note about what was modified>`;
 
 /**
- * Determine if user is asking to improve existing code or create new code
- * Returns true if should use completion mode, false for generation mode
+ * Words that mean "work on what I already have" rather than "write me something
+ * new". Matched on whole words only: a substring test reads "address" as "add"
+ * and "thermometer" as "more", which would push a fresh request into completion
+ * mode and make the model rebuild code the user never mentioned.
+ */
+const IMPROVEMENT_KEYWORDS = [
+  "fix", "complete", "finish", "add", "extend", "improve",
+  "modify", "change", "update", "help me", "wrong", "error",
+  "bug", "debug", "enhance", "continue", "more", "better",
+  "refactor", "simplify", "optimize", "adjust",
+];
+
+/** Escape a keyword for use inside a RegExp. */
+function escapeForRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Built once: /\b(?:fix|complete|…|help me)\b/i. "help me" carries a space, so
+ * the alternation is longest-first to keep multi-word entries intact.
+ */
+const IMPROVEMENT_REGEX = new RegExp(
+  `\\b(?:${[...IMPROVEMENT_KEYWORDS]
+    .sort((a, b) => b.length - a.length)
+    .map(escapeForRegex)
+    .join("|")})\\b`,
+  "i"
+);
+
+/**
+ * Determine if user is asking to improve existing code or create new code.
+ * Returns true if should use completion mode, false for generation mode.
  */
 function shouldUseCompletionMode(userMessage: string, hasCurrentCode: boolean): boolean {
   if (!hasCurrentCode) return false;
-
-  // Keywords that suggest code improvement/modification
-  const improvementKeywords = [
-    "fix", "complete", "finish", "add", "extend", "improve", 
-    "modify", "change", "update", "help me", "wrong", "error",
-    "bug", "debug", "enhance", "continue", "more", "better",
-    "refactor", "simplify", "optimize", "adjust"
-  ];
-
-  const lowerMessage = userMessage.toLowerCase();
-  return improvementKeywords.some(keyword => lowerMessage.includes(keyword));
+  return IMPROVEMENT_REGEX.test(userMessage);
 }
 
-// Regex that captures the first ```python … ``` fence in a response
-const PYTHON_FENCE_REGEX = /```python\s*\n([\s\S]*?)```/;
+/**
+ * Captures the first fenced code block in a response.
+ *
+ * The prompt asks for ```python, but the model also answers with ```py, with
+ * the code on the same line as the fence, or with a bare ``` — and an
+ * unmatched fence used to mean the blocks silently never got drawn. Any
+ * language tag is accepted; everything these agents emit is MicroPython.
+ */
+const PYTHON_FENCE_REGEX = /```[^\S\r\n]*[a-z+#-]*[^\S\r\n]*\r?\n?([\s\S]*?)```/i;
 
 /**
  * Extract the first Python code block from a markdown string.
- * Returns null if none is found.
+ * Returns null if none is found, or if the fence held nothing but whitespace.
  */
 export function extractPythonCode(text: string): string | null {
   const match = PYTHON_FENCE_REGEX.exec(text);
-  return match ? match[1].trimEnd() : null;
-}
-
-function getGenAI(): GoogleGenerativeAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY is not set.");
-  return new GoogleGenerativeAI(apiKey);
+  if (!match) return null;
+  const code = match[1].replace(/\s+$/, "");
+  return code.trim().length > 0 ? code : null;
 }
 
 /**
@@ -117,8 +141,6 @@ export async function runCodeGenAgentNode(
   state.nodeStatuses["code_gen_agent"] = "running";
 
   try {
-    const genAI = getGenAI();
-    
     // Determine whether to use completion or generation mode
     const isCompletionMode = shouldUseCompletionMode(state.userMessage, !!state.currentCode);
     
@@ -127,14 +149,17 @@ export async function runCodeGenAgentNode(
       ? COMPLETION_SYSTEM_INSTRUCTION 
       : GENERATION_SYSTEM_INSTRUCTION;
 
-    const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
-      systemInstruction,
-      generationConfig: {
-        temperature: 0.2, // low temp = consistent, predictable code
-        maxOutputTokens: isCompletionMode ? 4096 : 2048,
+    const model = getGenAI().getGenerativeModel(
+      {
+        model: GEMINI_MODEL,
+        systemInstruction,
+        generationConfig: {
+          temperature: 0.2, // low temp = consistent, predictable code
+          maxOutputTokens: isCompletionMode ? 4096 : 2048,
+        },
       },
-    });
+      requestOptions(AGENT_TIMEOUT_MS)
+    );
 
     const chatSession: ChatSession = model.startChat({
       history: state.history.map((m) => ({
@@ -154,6 +179,7 @@ export async function runCodeGenAgentNode(
       finalMessage = state.userMessage;
     }
 
+    state.providerCalls += 1;
     const result = await chatSession.sendMessage(finalMessage);
     const fullReply = result.response.text();
 

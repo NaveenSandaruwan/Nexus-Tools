@@ -1,4 +1,7 @@
-import { GoogleGenerativeAI, type ChatSession } from "@google/generative-ai";
+import { type ChatSession } from "@google/generative-ai";
+
+import { AGENT_TIMEOUT_MS, GEMINI_MODEL, getGenAI, requestOptions } from "./client";
+
 import type { ConversationMessage } from "./types";
 
 /**
@@ -8,21 +11,6 @@ import type { ConversationMessage } from "./types";
  */
 const SYSTEM_INSTRUCTION = `You are OBO Blocks Assistant — an AI helper embedded in a visual block-based MicroPython coding editor (Blockly). Help users understand the editor and write MicroPython code for embedded systems. Keep answers concise and helpful.`;
 
-let genAI: GoogleGenerativeAI | null = null;
-
-function getClient(): GoogleGenerativeAI {
-  if (!genAI) {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      throw new Error(
-        "GEMINI_API_KEY is not set. Add it to your .env.local file."
-      );
-    }
-    genAI = new GoogleGenerativeAI(apiKey);
-  }
-  return genAI;
-}
-
 /**
  * Send a message to Gemini and get a text response.
  * Optionally pass conversation history for multi-turn context.
@@ -31,11 +19,13 @@ export async function chat(
   message: string,
   history: ConversationMessage[] = []
 ): Promise<string> {
-  const client = getClient();
-  const model = client.getGenerativeModel({
-    model: "gemini-2.5-flash",
-    systemInstruction: SYSTEM_INSTRUCTION,
-  });
+  const model = getGenAI().getGenerativeModel(
+    {
+      model: GEMINI_MODEL,
+      systemInstruction: SYSTEM_INSTRUCTION,
+    },
+    requestOptions(AGENT_TIMEOUT_MS)
+  );
 
   const chatSession: ChatSession = model.startChat({
     history: history.map((m) => ({

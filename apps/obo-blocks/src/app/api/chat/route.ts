@@ -2,27 +2,49 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { runGraph } from "@/agent";
 import { classifyError, userMessageFor } from "@/agent/errors";
+import {
+  MAX_MESSAGE_CHARS,
+  sanitiseCurrentCode,
+  sanitiseHistory,
+  sanitiseMode,
+} from "@/agent/history";
 
 import type { ChatRequest, ChatResponse } from "@/agent";
+
+/**
+ * Two Gemini calls run in sequence (router, then an agent), each with its own
+ * timeout. This is only the outer bound — the graph's own timeouts fire first
+ * and turn into something readable.
+ */
+export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
     const body: ChatRequest = await req.json();
 
-    if (!body.message || typeof body.message !== "string") {
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+
+    if (message.length === 0) {
       return NextResponse.json<ChatResponse>(
         { reply: "", error: "Message is required." },
         { status: 400 }
       );
     }
 
+    if (message.length > MAX_MESSAGE_CHARS) {
+      return NextResponse.json<ChatResponse>(
+        { reply: "", error: "That message is too long. Try asking for one thing at a time." },
+        { status: 413 }
+      );
+    }
+
     // Run the full agent graph: Router → QuestionAgent | CodeGenAgent
-    // Pass preferredMode to override automatic routing if user selected a mode
+    // Pass mode to override automatic routing if the user selected one
     const finalState = await runGraph(
-      body.message,
-      body.history ?? [],
-      body.currentCode,
-      body.mode
+      message,
+      sanitiseHistory(body.history),
+      sanitiseCurrentCode(body.currentCode),
+      sanitiseMode(body.mode)
     );
 
     if (finalState.error && !finalState.reply && !finalState.pythonCode) {

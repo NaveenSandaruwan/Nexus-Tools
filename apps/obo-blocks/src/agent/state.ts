@@ -3,6 +3,9 @@
  *
  * Each run through the graph creates a fresh GraphState and mutates it
  * as it passes through nodes: Router → QuestionAgent | CodeGenAgent.
+ *
+ * History is not a node. Each answering agent receives `history` directly in
+ * its Gemini chat session, so there is nothing to summarise on the way in.
  */
 
 import type { AgentErrorKind } from "./errors";
@@ -10,7 +13,7 @@ import type { ConversationMessage } from "./types";
 
 // ─── Node identifiers ─────────────────────────────────────────────────────────
 
-export type NodeId = "router" | "question_agent" | "code_gen_agent" | "history_agent" | "end";
+export type NodeId = "router" | "question_agent" | "code_gen_agent" | "end";
 
 // ─── Agent that was selected by the router ────────────────────────────────────
 
@@ -22,7 +25,7 @@ export type NodeStatus = "pending" | "running" | "done" | "error";
 
 // ─── All agent names ─────────────────────────────────
 
-export type AgentName = RoutedAgent | "history_agent" ;
+export type AgentName = RoutedAgent;
 
 // ─── The shared state object that flows through every node ───────────────────
 
@@ -47,6 +50,14 @@ export interface GraphState {
 
   /** Router output — which agent to invoke */
   routedTo?: RoutedAgent;
+
+  /**
+   * How many Gemini calls this run has made. The graph spaces out the calls to
+   * stay inside the per-minute quota, and reads this to know whether there is
+   * anything to space from: a router that honoured `preferredMode` answered
+   * without asking the provider, so the next node is the run's first call.
+   */
+  providerCalls: number;
 
   /** Final text reply shown in the chat bubble */
   reply?: string;
@@ -84,12 +95,12 @@ export function createInitialState(
     history,
     currentCode,
     preferredMode,
-    currentNode: "history_agent",
-    nodeStatuses: { history_agent: "pending" },
+    currentNode: "router",
+    nodeStatuses: { router: "pending" },
+    providerCalls: 0,
     agentOutputs: {
       question: "",
-      code_generation: "",
-      history_agent: ""
+      code_generation: ""
     }
   };
 }

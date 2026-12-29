@@ -43,6 +43,8 @@ const UNAVAILABLE_HINTS = [
   "etimedout",
   "timeout",
   "timed out",
+  "aborted",
+  "abort error",
   "socket hang up",
   "getaddrinfo",
   "503",

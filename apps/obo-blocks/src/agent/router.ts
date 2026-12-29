@@ -10,8 +10,7 @@
  * Uses a Gemini call with JSON response mode so the output is always parseable.
  */
 
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
+import { GEMINI_MODEL, ROUTER_TIMEOUT_MS, getGenAI, requestOptions } from "./client";
 import { classifyError } from "./errors";
 
 import type { GraphState, RoutedAgent } from "./state";
@@ -41,19 +40,13 @@ Classify the user's message into EXACTLY ONE of these two categories:
 Respond with ONLY valid JSON in this exact format (no markdown, no explanation):
 {"route": "question"} or {"route": "code_generation"}`;
 
-function getGenAI(): GoogleGenerativeAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY is not set.");
-  return new GoogleGenerativeAI(apiKey);
-}
-
 /**
  * Router node — mutates state.routedTo and advances currentNode.
  * If preferredMode is set, respects user's mode selection over automatic routing.
  */
 export async function runRouterNode(state: GraphState): Promise<GraphState> {
   state.nodeStatuses["router"] = "running";
-  console.log("History Agent - system instruction:", state.history);
+
   try {
     let route: RoutedAgent = "question"; // safe default
 
@@ -64,16 +57,19 @@ export async function runRouterNode(state: GraphState): Promise<GraphState> {
       route = "question";
     } else {
       // Otherwise, use automatic routing based on message content
-      const genAI = getGenAI();
-      const model = genAI.getGenerativeModel({
-        model: "gemini-2.5-flash",
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.4,        // deterministic routing
-          maxOutputTokens: 64,
+      const model = getGenAI().getGenerativeModel(
+        {
+          model: GEMINI_MODEL,
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.4,        // deterministic routing
+            maxOutputTokens: 64,
+          },
         },
-      });
+        requestOptions(ROUTER_TIMEOUT_MS)
+      );
 
+      state.providerCalls += 1;
       const result = await model.generateContent(
         `${ROUTER_PROMPT}\n\nUser message: "${state.userMessage}"`
       );
